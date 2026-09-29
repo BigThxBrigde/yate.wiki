@@ -1,1 +1,10 @@
-{}
+{
+  "2026-09-27-pr28-devtools-bridge.zh.md": "51245c5580c8deefdb11f46dbc8243ebdae764125a628aaa095af3b999869575",
+  "README.zh.md": "3c95e3103e7c25ac505567df1db40468dbd4d49e64d855fe97bac3803bb4fc88",
+  "code-review-fix-plans/P2-subplans/code-review-fix-p2-toolchain-plan-d.zh.md": "eef6fd4b44db056b1273e9ec3023b1ac075a36bc927d4ab17a3bd0232be581ed",
+  "completion-staleness-check-plan.zh.md": "be3fd59bde108650cfedfb849c51a97a7da644957d545e12d4ea1e1dc1a02ed9",
+  "diag-command-plan.zh.md": "730f7911593865740397e0d86f9b276bb485cddab935c0a05ac8ad0f5450f976",
+  "keybinding-fix-wt/keybinding-fix-wt-steps-plan-g.zh.md": "8c7b223b7363f8464ffa9f042d230f9aa5f4bd0b386758515f8be592d3fdac87",
+  "readonly-option-plan.zh.md": "5bc60833226c9c96b1f4dbc1bec718b61a29b2b0ba11141491ffdd5792ad98dd",
+  "wt-keybinding-fix-plan.zh.md": "9798494e8d0fde5d10522502f004c2741bceae2982d0dff252ecf324d81fb704"
+}
