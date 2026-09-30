@@ -26,6 +26,7 @@
   - [lsp-support-plan](lsp-support-plan.en)
   - [overlay-theme-consistency-plan](overlay-theme-consistency-plan.en)
   - [pack-wiki-plan](pack-wiki-plan.en)
+  - [pack-wiki-review-fixes-plan](pack-wiki-review-fixes-plan.en)
   - [pytest-isolation-plan](pytest-isolation-plan.en)
   - [readonly-option-plan](readonly-option-plan.en)
   - [release-tool-hardening-plan](release-tool-hardening-plan.en)

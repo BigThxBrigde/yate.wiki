@@ -32,6 +32,7 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [editor_lsp：LSP 支持（autocomplete + diagnostics）实施计划](lsp-support-plan.zh)
 - [Overlay Theme Consistency — Implementation Plan](overlay-theme-consistency-plan.zh)
 - [pack-wiki 计划：tools.pack 新增 wiki 生成器（双语项目 Wiki）](pack-wiki-plan.zh)
+- [pack-wiki 评审修复计划（PR #39 AI 队友审查项）](pack-wiki-review-fixes-plan.zh)
 - [测试迁移 pytest 与 ~/.yate 隔离实施计划](pytest-isolation-plan.zh)
 - [计划：只读选项与命令（issue IKHAD5）](readonly-option-plan.zh)
 - [Release 工具加固方案：前置守卫 + 自动回滚](release-tool-hardening-plan.zh)
