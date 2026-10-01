@@ -40,7 +40,6 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [Release 自动化工具实施计划](release-tool-plan.zh)
 - [移除 TYPE_CHECKING 循环依赖重构（合并文档）](remove-type-checking-refactor.zh)
 - [review-vscode-keymap-plan](review-vscode-keymap-plan.zh)
-- [reviews-open-issues-fixes-plan（reviews 未闭环问题核实与修复）](reviews-open-issues-fixes-plan.zh)
 - [屏保精灵注册开放给扩展（`api.sprites`）方案](screensaver-extension-api-plan.zh)
 - [screensaver 分支评审 P1–P7 修复方案](screensaver-p1-p7-fix-plan.zh)
 - [editor_view：滚动条主题化 + Tab 点击切换 实施计划](scrollbar-tab-click-plan.zh)

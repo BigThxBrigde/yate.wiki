@@ -34,7 +34,6 @@
   - [release-tool-plan](release-tool-plan.en)
   - [remove-type-checking-refactor](remove-type-checking-refactor.en)
   - [review-vscode-keymap-plan](review-vscode-keymap-plan.en)
-  - [reviews-open-issues-fixes-plan](reviews-open-issues-fixes-plan.en)
   - [screensaver-extension-api-plan](screensaver-extension-api-plan.en)
   - [screensaver-p1-p7-fix-plan](screensaver-p1-p7-fix-plan.en)
   - [scrollbar-tab-click-plan](scrollbar-tab-click-plan.en)
