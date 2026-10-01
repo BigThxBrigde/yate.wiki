@@ -8,6 +8,7 @@
   - [Textual 框架钩子：`YateApp` 中"零引用"成员的由来](textual-framework-hooks.zh)
   - [yate 架构总览](yate-architecture.zh)
 - **重构计划**
+  - [app-capability-injection-plan（消除 App[Any]/App[object] 与流程模块 self.app）](app-capability-injection-plan.zh)
   - [双语 Changelog 自动维护与运行时展示实施计划](changelog-plan.zh)
   - [代码覆盖率 + 测试补充计划](code-coverage-and-test-expansion-plan.zh)
   - [代码审查修复计划（原子保存 / undo 上限 / 脏标记 / 期望列 / 工作区信任）](code-review-fixes-plan.zh)
@@ -32,6 +33,8 @@
   - [Release 工具加固方案：前置守卫 + 自动回滚](release-tool-hardening-plan.zh)
   - [Release 自动化工具实施计划](release-tool-plan.zh)
   - [移除 TYPE_CHECKING 循环依赖重构（合并文档）](remove-type-checking-refactor.zh)
+  - [review-vscode-keymap-plan](review-vscode-keymap-plan.zh)
+  - [reviews-open-issues-fixes-plan（reviews 未闭环问题核实与修复）](reviews-open-issues-fixes-plan.zh)
   - [屏保精灵注册开放给扩展（`api.sprites`）方案](screensaver-extension-api-plan.zh)
   - [screensaver 分支评审 P1–P7 修复方案](screensaver-p1-p7-fix-plan.zh)
   - [editor_view：滚动条主题化 + Tab 点击切换 实施计划](scrollbar-tab-click-plan.zh)
@@ -42,6 +45,7 @@
   - [Plan: 从 app.py 拆分 CSS 到 tcss 文件并集成打包](tcss-split-plan.zh)
   - [theme-ownership 重构方案（已拆分，本文件为指针）](theme-ownership-plan.zh)
   - [主题扩展计划：One / Gruvbox 内置 + Dracula / Ayu 主题模板](themes-expansion-plan.zh)
+  - [translate-cmd 工具计划：用 codebuddy-code 实现 `--translate-cmd`](translate-cmd-tool-plan.zh)
   - [输入闪烁修复：语法高亮防抖与陈旧缓存复用 实施计划](typing-flicker-debounce-plan.zh)
   - [UI 美观优化设计方案（issue IKINF3）](ui-refine-plan.zh)
   - [崩溃与追踪日志统一方案 —— 已实现设计](unify-crash-tracing-plan.zh)
@@ -55,6 +59,8 @@
 - **计划集**
   - **app-layering-refactoring-plans** — [总纲](app-layering-refactoring-plans/overview.zh)（8 篇）
   - **code-review-fix-plans**（19 篇）
+  - **editor-refactoring-plans** — [总纲](editor-refactoring-plans/overview.zh)（6 篇）
+  - **editor-split-plans** — [总纲](editor-split-plans/overview.zh)（7 篇）
   - **fancy-sym-plans** — [总纲](fancy-sym-plans/overview.zh)（7 篇）
   - **keybinding-fix-wt** — [总纲](keybinding-fix-wt/overview.zh)（9 篇）
   - **python-312-upgrade-plans** — [总纲](python-312-upgrade-plans/overview.zh)（6 篇）
@@ -81,6 +87,11 @@
   - [yate Code Review — 日志/devtools 桥接评审（PR #28 Gitee AI 审查）— 2026-09-27](2026-09-27-pr28-devtools-bridge.zh)
   - [yate 代码评审报告：tcss 拆分实现（2026-09-27）](2026-09-27-tcss-split.zh)
   - [yate 代码评审报告：UI refine 实现（2026-09-27）](2026-09-27-ui-refine.zh)
+  - [editor-split 系列评审 — 2026-09-29](2026-09-29-editor-split.zh)
   - [yate Code Review — Gitee PR #35 评审（vim 键位保真分支）— 2026-09-29](2026-09-29-pr35-vim-keymap.zh)
+  - [Gitee PR #37 平台评审（editor-split 分支）— 2026-09-29](2026-09-29-pr37-editor-split.zh)
+  - [yate Code Review — Gitee PR #38 评审（vscode 键位 review 分支）— 2026-09-29](2026-09-29-pr38-vscode-keymap.zh)
+  - [yate Code Review — Gitee PR #40 评审（logs/tcss 外壳重构分支）— 2026-09-30](2026-09-30-pr40-logs-tcss-shell-refactor.zh)
+  - [Gitee PR #39 第三轮 AI 评审登记（wiki 生成器 + translate 模块）— 2026-10-01](2026-10-01-pack-wiki-round3-review.zh)
   - [yate Code Review（评审总纲索引）](README.zh)
   - [yate Code Review — 历史问题（早期登记，无日期）](legacy-issues.zh)
