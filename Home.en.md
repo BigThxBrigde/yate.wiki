@@ -23,6 +23,8 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [crash-diagnostic-plan](crash-diagnostic-plan.en)
 - [dap-support-plan](dap-support-plan.en)
 - [diag-command-plan](diag-command-plan.en)
+- [diff-review-fixes-plan](diff-review-fixes-plan.en)
+- [diff-tool-plan](diff-tool-plan.en)
 - [dist-copy-plan](dist-copy-plan.en)
 - [doc-plans-naming-convention-plan](doc-plans-naming-convention-plan.en)
 - [fancy-sym-plan](fancy-sym-plan.en)
@@ -103,6 +105,11 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [diag-package-sync-diagnostics-plan-a](diag-package-sync-plans/diag-package-sync-diagnostics-plan-a.en)
 - [diag-package-sync-pack-metadata-plan-b](diag-package-sync-plans/diag-package-sync-pack-metadata-plan-b.en)
 - [overview](diag-package-sync-plans/overview.en)
+### diff-tool-plans
+- [diff-tool-diff-engine-plan-a](diff-tool-plans/diff-tool-diff-engine-plan-a.en)
+- [diff-tool-diffview-plan-b](diff-tool-plans/diff-tool-diffview-plan-b.en)
+- [diff-tool-integration-plan-c](diff-tool-plans/diff-tool-integration-plan-c.en)
+- [overview](diff-tool-plans/overview.en)
 ### editor-refactoring-plans
 - [editor-refactoring-assembly-plan-a](editor-refactoring-plans/editor-refactoring-assembly-plan-a.en)
 - [editor-refactoring-lsp-sync-plan-b](editor-refactoring-plans/editor-refactoring-lsp-sync-plan-b.en)

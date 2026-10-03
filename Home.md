@@ -23,6 +23,8 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [崩溃诊断集成方案：faulthandler + excepthook 落盘](crash-diagnostic-plan.zh)
 - [editor_dap：DAP 调试支持与内置 Python 调试实施计划](dap-support-plan.zh)
 - [`--version` 与 `--diag` 诊断命令实施计划](diag-command-plan.zh)
+- [diff-review-fixes-plan（diff-tool 二轮评审 issue 登记 + 修复）](diff-review-fixes-plan.zh)
+- [diff-tool-plan（Gitee issue IKJC88：FEAT — diff 工具的实现和集成）](diff-tool-plan.zh)
 - [pack 脚本 `--dist` 产物归集选项实施计划](dist-copy-plan.zh)
 - [doc_plans_naming_convention_plan](doc-plans-naming-convention-plan.zh)
 - [fancy_sym 方案：终端屏保模式（bisqwit mario.cc 风格精灵巡游）](fancy-sym-plan.zh)
@@ -103,6 +105,11 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [plan-a：diagnostics 包清单派生逻辑 + 测试（wave-1）](diag-package-sync-plans/diag-package-sync-diagnostics-plan-a.zh)
 - [plan-b：冻结构建补 yate dist-info（wave-1）](diag-package-sync-plans/diag-package-sync-pack-metadata-plan-b.zh)
 - [diag-package-sync 子计划总纲（issue IKJJFI）](diag-package-sync-plans/overview.zh)
+### diff-tool-plans
+- [diff-tool-diff-engine-plan-a（wave-1：L0 diff 引擎）](diff-tool-plans/diff-tool-diff-engine-plan-a.zh)
+- [diff-tool-diffview-plan-b（wave-2：L2 DiffScreen / DiffPane）](diff-tool-plans/diff-tool-diffview-plan-b.zh)
+- [diff-tool-integration-plan-c（wave-3：L3/L4 集成 + 架构守卫登记）](diff-tool-plans/diff-tool-integration-plan-c.zh)
+- [diff-tool-plans 总纲（issue IKJC88）](diff-tool-plans/overview.zh)
 ### editor-refactoring-plans
 - [plan_A — 组装工厂化（Wave 1）](editor-refactoring-plans/editor-refactoring-assembly-plan-a.zh)
 - [plan_B — lsp_sync 流程外移（Wave 2）](editor-refactoring-plans/editor-refactoring-lsp-sync-plan-b.zh)

@@ -17,6 +17,8 @@
   - [崩溃诊断集成方案：faulthandler + excepthook 落盘](crash-diagnostic-plan.zh)
   - [editor_dap：DAP 调试支持与内置 Python 调试实施计划](dap-support-plan.zh)
   - [`--version` 与 `--diag` 诊断命令实施计划](diag-command-plan.zh)
+  - [diff-review-fixes-plan（diff-tool 二轮评审 issue 登记 + 修复）](diff-review-fixes-plan.zh)
+  - [diff-tool-plan（Gitee issue IKJC88：FEAT — diff 工具的实现和集成）](diff-tool-plan.zh)
   - [pack 脚本 `--dist` 产物归集选项实施计划](dist-copy-plan.zh)
   - [doc_plans_naming_convention_plan](doc-plans-naming-convention-plan.zh)
   - [fancy_sym 方案：终端屏保模式（bisqwit mario.cc 风格精灵巡游）](fancy-sym-plan.zh)
@@ -66,6 +68,7 @@
   - **app-layering-refactoring-plans** — [总纲](app-layering-refactoring-plans/overview.zh)（8 篇）
   - **code-review-fix-plans**（19 篇）
   - **diag-package-sync-plans** — [总纲](diag-package-sync-plans/overview.zh)（3 篇）
+  - **diff-tool-plans** — [总纲](diff-tool-plans/overview.zh)（4 篇）
   - **editor-refactoring-plans** — [总纲](editor-refactoring-plans/overview.zh)（6 篇）
   - **editor-split-plans** — [总纲](editor-split-plans/overview.zh)（7 篇）
   - **fancy-sym-plans** — [总纲](fancy-sym-plans/overview.zh)（7 篇）
