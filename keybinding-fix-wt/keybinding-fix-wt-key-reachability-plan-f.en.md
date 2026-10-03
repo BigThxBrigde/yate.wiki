@@ -1,227 +1,251 @@
-# Plan B v2 — Key Reachability Refactor + Windows Input Channel (Reshuffled After Real-Machine Verification)
+# Plan B v2 — Key Accessibility Refactoring + Windows Input Channel (Reordered After Real-Device Verification)
 
-> Status: **planned (pending implementation)**; supersedes the follow-up route of
-> `wt-keybinding-fix-plan.md` SP1–SP3
-> **(2026-09-28 verification addendum: the root-cause hypotheses in this document's §1
-> (§1.2 global branch unreachable / §1.3 vim normal key swallowing) were disproven by the
-> `_probe_vim.py` probe; A1/A2 were not executed per this document; scheduling was
-> superseded by [keybinding-fix-wt-steps-plan-g.md](keybinding-fix-wt-steps-plan-g.md) —
-> see that file's header "supersedes" note and execution status table. This document is
-> kept as historical reasoning.)**
-> **(Verification addendum 2: the "13 architecture-guard cases" mentioned in this document
-> (§A1 acceptance, §four self-check) measured as 20 cases.)**
-> Trigger: 2026-09-26 real-machine verification results — **under the vim keymap only
-> ctrl+q recovered; ctrl+p / ctrl+/ still broken** (ctrl+1 failing is expected)
-> Prerequisite documents: `../win-keybinding-plan.md` (option B decision),
-> `../win-keybinding-protocol-plan.md` (old implementation schedule, reshuffled here),
-> `../wt-keybinding-fix-plan.md` (stopgap slices, partially valid), `overview.md`
-> (SP1–SP5 execution records)
+> Status: **Plan (pending implementation)**; supersedes the follow-up route of SP1–SP3 in `wt-keybinding-fix-plan.md`
+
+> **(2026-09-28 verification note: The root-cause assumptions in §1 of this document (§1.2 global branch unreachable / §1.3 vim normal swallowing keys)**
+
+> **have been disproven by the `_probe_vim.py` probe; A1/A2 were not executed per this document; the schedule has been replaced by**
+
+> [keybinding-fix-wt-steps-plan-g.md](keybinding-fix-wt-steps-plan-g.md) — see the "supersedes" note and execution-status table at the head of that file. This document is retained as a historical derivation.)**
+
+> **(Verification note 2: The "architecture guardian 13 cases" mentioned in the text (§A1 acceptance, §4 self-check) were actually measured as 20 cases.)**
+
+> **(2026-10-01 final-state note: The bodies of Phase A and Phase B have been executed per [keybinding-fix-wt-steps-plan-g.md](keybinding-fix-wt-steps-plan-g.md) (PB1–PB6 ✅), with only the PB5 real-device matrix manual re-test remaining; this document is frozen as "historical derivation superseded by steps-plan-g".)**
+
+> Trigger: 2026-09-26 real-device verification result — **under vim keymap only ctrl+q recovered, ctrl+p / ctrl+/ still fail** (ctrl+1 failing was expected)
+
+> Prerequisite documents: `../win-keybinding-plan.md` (Plan B decision), `../win-keybinding-protocol-plan.md` (old implementation schedule, reordered here),
+
+> `../wt-keybinding-fix-plan.md` (stopgap slice, partially effective), `overview.md` (SP1–SP5 execution records)
+
+
 
 ---
 
-## 1. Real-Machine Verification Results and the New Root Cause
 
-### 1.1 Measured results (user feedback, vim keymap)
 
-| Key | vsc (inferred/existing) | vim (measured this time) | SP1–SP3 expectation | Conclusion |
+## I. Real-Device Verification Results and New Root Cause
+
+
+
+### 1.1 Measured Results (User Feedback, vim keymap)
+
+
+
+| Key | vsc (inferred/existing) | vim (this measurement) | SP1–SP3 Expected | Conclusion |
 |---|---|---|---|---|
-| ctrl+q | ✅ (`\x11` raw binding) | ✅ **fixed** | ✅ | the only one fixed as expected |
-| ctrl+p | ✅ (`\x10` raw binding) | ❌ **still broken** | ✅ | stopgap didn't cover vim |
-| ctrl+/ | ✅ | ❌ **still broken** | ✅ | same (evidence-gathering pending) |
-| ctrl+1 | ❌ | ❌ | expected to fail | unchanged; only option B fixes it |
+| ctrl+q | ✅ (`\x11` raw binding) | ✅ **fixed** | ✅ | Only key fixed as expected |
+| ctrl+p | ✅ (`\x10` raw binding) | ❌ **still fails** | ✅ | Stopgap did not cover vim |
+| ctrl+/ | ✅ | ❌ **still fails** | ✅ | Same as above (pending detailed evidence) |
+| ctrl+1 | ❌ | ❌ | Expected failure | Unchanged, only Plan B fixes it root-and-branch |
 
-### 1.2 New root cause: the global branch sits at the end of bubbling, unreachable when the editor has focus (primary cause)
+### 1.2 New Root Cause: Global Branch at End of Bubble, Unreachable When Editor Focused (Primary Cause)
 
-The real event flow (**opposite** to the refactoring assumption):
+
+
+Actual event flow (opposite to the assumption made during refactoring):
+
+
 
 ```mermaid
+
 flowchart TD
+
     K[按键] --> FOCUSED[Textual: 焦点 widget 优先]
+
     FOCUSED --> EV["EditorView.on_key<br/>(editor_view/editor.py:257-259)"]
+
     EV -->|"dispatch_key(event)<br/>vim/vsc keymap 消费?"| STOP["event.stop() + prevent_default()<br/>—— 无条件, 无论是否消费"]
+
     STOP --> END1[流程结束]
+
     EV -. 仅当焦点不在 EditorView .-> APP["YateApp.on_key (app.py:150-153)<br/>→ Editor.handle_key(event)"]
+
     APP --> BRANCH["event.key 全局分支<br/>ctrl+p / ctrl+1 / ctrl+shift+e<br/>(editor.py:618-626)"]
+
     BRANCH --> DEAD["编辑器聚焦时 = 死代码"]
+
 ```
 
-- [editor_view/editor.py:257-259](../../../yate/editor_view/editor.py): after
-  `dispatch_key(event)`, `event.stop()` is called **unconditionally** (the docstring
-  claims it prevents double dispatch);
-- therefore `Editor.handle_key`'s `ctrl+p` / `ctrl+1` / `ctrl+shift+e` branches are
-  **reachable only when focus sits on a non-editor widget such as the explorer**;
-- keymap layer: vim has no `\x10` binding and swallows keys at the tail of
-  normal/insert (`vim.py:427-431` / `:185`) → ctrl+p is dead under vim for sure; vsc has
-  `\x10` → alive. ctrl+q has an outlet under both keymaps → matches the user's measured
-  "only ctrl+q fixed";
-- SP2's pilot guard didn't catch it: `pilot.press("ctrl+p")` under the vsc keymap goes
-  through the keymap raw path, not the global branch; during the reverse drill,
-  commenting out the global-branch guard still stayed green (mistakenly judged as a
-  passed drill at the time) — a guard design flaw, see Phase A3.
 
-### 1.3 Secondary cause: vim normal-mode key swallowing bypasses the bindings table (confirmed; the direct cause of death for ctrl+/)
 
-[vim.py:425-430](../../../yate/keymaps/vim.py): `_handle_normal`'s tail
-`# swallow unmapped normal keys → return True`,
-checks only `_extension_binding` and **never consults the bindings table** —
-`KeyBinding("\x1f", "toggle_keymap")` (`vim.py:113`) is never matched in normal mode
-(insert mode explicitly checks `\x1f` at `vim.py:123`, so it works there).
-Corollary: after SP1 fixed `event_to_raw`, **ctrl+/ under vsc should already have
-recovered** (vsc dispatch consults the table); under vim it dies in this section.
-A2's fix follows from this: before the normal-tail key swallowing, consult bindings by
-raw/key first (see §A2 for specifics).
+- [editor_view/editor.py:257-259](../../../yate/editor_view/editor.py): after `dispatch_key(event)`, **unconditionally** `event.stop()` (docstring states it prevents re-dispatch);
 
-### 1.4 Key ownership determination (the responsibility boundary of Phase A / B)
+- Therefore the `ctrl+p` / `ctrl+1` / `ctrl+shift+e` branches of `Editor.handle_key` are **only reachable when focus is on a non-editor widget such as the explorer**;
 
-| Key | Layer where it dies | Can Phase A fully solve it | Basis |
+- Keymap layer: vim has no `\x10` binding and swallows keys at the normal/insert tail (`vim.py:427-431` / `:185`) → ctrl+p always dies under vim; vsc has `\x10` → alive. ctrl+q has an exit under both keymaps → matches the user's measurement "only ctrl+q fixed";
+
+- SP2's pilot guard did not catch it: `pilot.press("ctrl+p")` under vsc keymap goes through the keymap raw path rather than the global branch; when the reverse drill commented out the global-branch guard it still went green (misjudged at the time as the drill passing) — a guard design flaw, see Phase A3.
+
+### 1.3 Secondary Cause: vim normal Mode Swallows Keys Bypassing the bindings Table (Confirmed, Direct Cause of Death for ctrl+/)
+
+
+
+[vim.py:425-430](../../../yate/keymaps/vim.py): `_handle_normal` tail `# swallow unmapped normal keys → return True`,
+
+only checks `_extension_binding`, **never the bindings table** — `KeyBinding("\x1f", "toggle_keymap")` (`vim.py:113`)
+
+will never be matched in normal mode (insert mode `vim.py:123` explicitly handles `\x1f` so it passes).
+
+Inference: After SP1 fixed `event_to_raw`, **vsc keymap's ctrl+/ should already have recovered** (vsc dispatch checks the table); under vim it dies in this section.
+
+A2's fix is thus determined: before the normal tail swallows keys, first look up bindings by raw/key (see §A2 concretization).
+
+### 1.4 Per-Key Attribution (Responsibility Boundary of Phase A / B)
+
+
+
+| Key | Layer of Death | Can Phase A Fully Solve | Basis |
 |---|---|---|---|
-| ctrl+p | dispatch layer (1.2) + vim has no binding and swallows keys | **✅ yes** (all terminals) | WT delivers `\x10` (exists in C0 encoding); A1's global-entry check doesn't depend on the keymap |
-| ctrl+/ | dispatch layer (1.2) + **vim normal key swallowing (1.3)** | **✅ yes** (all terminals, A1+A2) | the vsc side already works after SP1 = the driver does deliver `\x1f`; fix the vim swallowing |
-| ctrl+q / ctrl+w | none | ✅ already works | C0 encoding + both keymaps have outlets |
-| ctrl+shift+e | **physical layer**: legacy terminals send the same `\x05` as `ctrl+e`, indistinguishable | **❌ no** | distinguishing requires the driver to read VK+modifiers (Phase B); if Phase A also bound `ctrl+e` to focus explorer it would break vim semantics (scroll down) |
-| ctrl+1 | **physical layer**: conhost has no C0 encoding + Textual's win32 driver doesn't read `dwControlKeyState` | **❌ no** | modifiers are lost before the event reaches the app; the app layer has no way to recover them |
-| alt+digit etc. | same as ctrl+1 | ❌ no | same as above |
+| ctrl+p | Dispatch layer (1.2) + vim no-binding swallow | **✅ Yes** (all terminals) | WT delivers `\x10` (C0 encoding exists), A1 global-entry judgment does not depend on keymap |
+| ctrl+/ | Dispatch layer (1.2) + **vim normal swallow (1.3)** | **✅ Yes** (all terminals, A1+A2) | vsc side already passes via SP1 = driver does deliver `\x1f`; just fix vim-side swallow |
+| ctrl+q / ctrl+w | None | ✅ already passing | C0 encoding + exit under both keymaps |
+| ctrl+shift+e | **Physical layer**: legacy terminal and `ctrl+e` are both `\x05`, indistinguishable | **❌ No** | Distinguishing requires driver to read VK+modifiers (Phase B); if A-layer also binds `ctrl+e` to focus explorer it breaks vim semantics (scroll down) |
+| ctrl+1 | **Physical layer**: conhost has no C0 encoding + Textual win32 driver does not read `dwControlKeyState` | **❌ No** | Modifier key already lost before event reaches app, app layer cannot recover it |
+| alt+digit etc. | same as ctrl+1 | ❌ No | same as above |
 
-### 1.5 Conclusion: a complete fix = Phase A + Phase B, serialized and non-omittable
+### 1.5 Conclusion: Thorough Fix = Phase A + Phase B, Serial, Neither Omissible
 
-- **Phase A is the thorough fix of the dispatch architecture**: ctrl+p / ctrl+/ / all
-  existing C0-encoded keys work on all platforms under both vim/vsc — two of the three
-  keys reported by IKH1RA are cured by it;
-- **Phase B is the only solution at the physical layer**: `ctrl+1`, the
-  `ctrl+e`/`ctrl+shift+e` distinction, `alt+digit` — keys whose "modifier info is lost
-  before reaching the app" are beyond any app-layer solution; the Windows input channel
-  must be rewritten (read `dwControlKeyState` / win32-input-mode / kitty CSI-u);
-- the two are a **dependency, not a substitute**: B3's driver injection point depends on
-  A1's event entry (the driver-synthesized full chord still has to traverse the new
-  "global entry check → keymap" chain);
-- execution order: A (independently releasable as v0.3.x) → B (v0.4.0). Skipping A and
-  doing B directly leaves the vim key-swallowing problem on the old dispatch chain, and
-  B's synthesized keys would die all the same.
+
+
+- **Phase A is the thorough fix of the dispatch architecture**: ctrl+p / ctrl+/ / all existing C0-encoded keys available across vim/vsc dual keymaps on all platforms — of the three keys reported by IKH1RA, two are root-fixed by it;
+
+- **Phase B is the only solution at the physical layer**: keys like `ctrl+1`, `ctrl+e`/`ctrl+shift+e` distinction, `alt+digit` — where "modifier-key info is lost before reaching the app" — no app-layer approach can help; the Windows input channel must be rewritten (read `dwControlKeyState` / win32-input-mode / kitty CSI-u);
+
+- The two are a **dependency relationship, not a substitution**: B3's driver injection point depends on A1's event entry (the complete chord synthesized by the driver must still go through the new link "global-entry judgment → keymap");
+
+- Execution order: A (independently releasable as v0.3.x) → B (v0.4.0). Skipping A to do B directly leaves the vim swallow issue on the old dispatch chain intact, and the keys B synthesizes will still die.
+
+
 
 ---
 
-## 2. Phase A — Global Chord Sink (architecture fix, first, independently releasable)
 
-> Principle: each layer consumes a keypress at most once; global chords are checked first
-> at the **dispatch entry**, keymaps only handle their own keys;
-> Textual drivers untouched, lowest risk. Expected to fix ctrl+p / ctrl+shift+e under vim
-> (most likely ctrl+/ too; subject to A2's evidence).
 
-### A1 — Sink the global chord check to the `EditorView.dispatch_key` entry
+## II. Phase A — Global Chord Sinking (Architecture Fix, First, Independently Releasable)
 
-- **Inputs**: `yate/editor.py:554` (`Editor.handle_key`),
-  `yate/editor_view/editor.py:250-259` (`on_key`/`dispatch_key`)
+
+
+> Principle: each keypress is consumed at most once per layer; global chord is judged with priority at the **dispatch entry**, keymap only handles its own keys;
+
+> does not touch the Textual driver, lowest risk. Expected to fix ctrl+p / ctrl+shift+e under vim (likely including ctrl+/, subject to A2 evidence).
+
+### A1 — Global Chord Check Sunk to `EditorView.dispatch_key` Entry
+
+
+
+- **Input**: `yate/editor.py:554` (`Editor.handle_key`), `yate/editor_view/editor.py:250-259` (`on_key`/`dispatch_key`)
+
 - **Changes**:
-  1. `Editor` gains `handle_global_chord(key: str) -> bool`: migrate the existing three
-     event.key branches (`ctrl+shift+e` / `ctrl+1` / `ctrl+p`) into it (L3: operations
-     spanning multiple collaborators, Editor is the compliant home); `handle_key` keeps
-     calling it on the bubbling path (non-editor-focus scenarios unchanged).
-  2. At the start of `EditorView.dispatch_key` (before keymap dispatch):
-     `if self._editor_handle_global_chord(event.key): consumed=True` — via a
-     constructor-injected `Callable[[str], bool]` (R3: components don't import
-     `yate.editor`; use a concrete callback).
-  3. `on_key` changes to **stop only when consumed**:
-     `if self.dispatch_key(event): event.stop(); event.prevent_default()`;
-     `dispatch_key` returns `bool`. Unconsumed (unmapped by the keymap and not a global
-     chord) → don't stop, bubble up to `App.on_key` (`TOGGLE_KEYS` / `alt+shift+p` etc.,
-     App-level responsibilities).
-  4. **R10 double-dispatch verification**: keys already consumed by the keymap must stop
-     (guaranteed by A1.3); bubbling happens only when "nobody consumed the key"; App
-     layer `handle_key` consumes the same event at most once internally — a single path,
-     no double execution.
-- **Acceptance**: vim keymap + focus on the editor: ctrl+p opens the palette,
-  ctrl+shift+e focuses the file tree, ctrl+1 focuses the editor (kitty terminal); no vsc
-  regressions; all 13 `tests/test_architecture.py` cases green.
+
+  1. `Editor` adds `handle_global_chord(key: str) -> bool`: migrate the existing three `event.key` branches `ctrl+shift+e` / `ctrl+1` / `ctrl+p` into it (L3 cross-collaborator operation, attribution compliant); `handle_key` keeps calling it via the bubble path (non-editor-focus scenarios unchanged).
+
+  2. At the start of `EditorView.dispatch_key` (before keymap dispatch): `if self._editor_handle_global_chord(event.key): consumed=True` — via a construct-injected `Callable[[str], bool]` (R3: component does not import `yate.editor`, uses a concrete callback).
+
+  3. `on_key` changed to **stop only when consumed**: `if self.dispatch_key(event): event.stop(); event.prevent_default()`; `dispatch_key` returns `bool`. Not consumed (keymap unmapped and not a global chord) → do not stop, bubble to `App.on_key` (`TOGGLE_KEYS` / `alt+shift+p` and other App-level responsibilities).
+
+  4. **R10 second-dispatch check**: keys already consumed by keymap must stop (guaranteed by A1.3); bubbling only happens when "no one consumed the key", App-layer `handle_key` consumes the same event at most once internally — single path, no double execution.
+
+- **Acceptance**: vim keymap + focus in editor: ctrl+p opens palette, ctrl+shift+e focuses file tree, ctrl+1 focuses editor (kitty terminal); vsc fully non-regressing; `tests/test_architecture.py` 13 cases all green.
+
 - **Tests**: `test_dispatch_guards.py` rewritten (see A3); full pytest + pyright.
 
-### A2 — vim normal-mode key-swallowing fix (ctrl+/'s cause of death; located, no further evidence needed)
+### A2 — vim normal Mode Key-Swallow Fix (ctrl+/ cause of death, located, no further evidence needed)
 
-- **Inputs**: [vim.py:425-430](../../../yate/keymaps/vim.py) (`_handle_normal`'s tail
-  unconditionally `return True`),
-  `vim.py:113` (`KeyBinding("\x1f", "toggle_keymap")`), `vim.py:123` (insert mode
-  explicitly checks `\x1f`)
-- **Changes**: at `_handle_normal`'s tail, before swallowing, consult the bindings table
-  (including `\x1f`) and extension bindings by key/raw:
-  if `toggle_keymap` matches → execute and `return True`; if not → keep swallowing
-  (vim semantics unchanged). Also review `_handle_visual` / `_handle_visual_line` tails
-  for the same problem and fix them together.
-- **Verification**: SP1's `event_to_raw("\x1f")` fix is already in (the vsc side works =
-  the driver definitely delivers `\x1f`); after this step fixes the vim side, ctrl+/
-  works under both keymaps; no additional real-machine evidence needed — re-run the
-  real-machine matrix directly to confirm.
-- **Acceptance**: in vim normal mode, ctrl+/ switches to vsc; vim's unmapped keys
-  (e.g. `<F9>` with no binding) behave unchanged.
 
-### A3 — Guard rebuild (remedying SP2's drill flaw)
+
+- **Input**: [vim.py:425-430](../../../yate/keymaps/vim.py) (`_handle_normal` tail unconditionally `return True`),
+
+  `vim.py:113` (`KeyBinding("\x1f", "toggle_keymap")`), `vim.py:123` (insert mode explicitly handles `\x1f`)
+
+- **Changes**: before `_handle_normal` tail swallows keys, first look up bindings table (including `\x1f`) and extension bindings by key/raw:
+
+  Hit `toggle_keymap` → execute and `return True`; miss → keep swallowing (vim semantics unchanged).
+
+  Also review whether `_handle_visual` / `_handle_visual_line` tails have the same problem, fix together.
+
+- **Verification**: SP1's `event_to_raw("\x1f")` fix is already in place (vsc side passing = driver delivers `\x1f` without doubt),
+
+  after this step completes the vim side, ctrl+/ passes on both keymaps; no extra real-device evidence needed, directly re-test via real-device matrix for confirmation.
+
+- **Acceptance**: vim normal mode pressing ctrl+/ switches to vsc; unbound vim keys (e.g. `<F9>` when unbound) behavior unchanged.
+
+### A3 — Guard Reconstruction (Remedying SP2 Drill Flaw)
+
+
 
 - **Input**: `tests/test_dispatch_guards.py`
+
 - **Changes**:
-  1. **Unit level**: construct `Editor` directly (headless, mimicking
-     `tests/test_vim_keymap.py`'s fake-editor pattern) and assert
-     `handle_global_chord("ctrl+p") is True` and `open_file_palette` was called — no
-     dependence on event bubbling;
-  2. **Integration level**: the pilot guard explicitly sets the **vim keymap** (after
-     startup `handle_raw_key("\x1f")` to switch, or specify at construction), focuses
-     `EditorView`, then `press("ctrl+p")` asserting the palette opens — this test can
-     only be green after A1 lands, i.e. guard and fix take effect in sync;
-  3. **Reverse drill redone**: comment out `handle_global_chord`'s ctrl+p line → both
-     tests above must turn red → restore. **The drill result (red) must be recorded in
-     the commit message**.
-- **Acceptance**: `pytest tests/test_dispatch_guards.py -q` all green and the drill
-  reproduces red.
 
-### A4 — Docs and wrap-up
+  1. **Unit level**: directly construct `Editor` (headless, mimicking `tests/test_vim_keymap.py`'s fake editor mode) asserting `handle_global_chord("ctrl+p") is True` and `open_file_palette` is called — not dependent on event bubbling;
 
-- Backfill `keybinding-fix-wt-gates-matrix-plan-e.md`'s real-machine matrix with the
-  post-Phase-A re-test results; add a "still broken under vim → Phase A" note to
-  review.md's IKH1RA entry; tick this file's status; rewrite the issue reply draft
-  (explaining the two-layer root cause).
-- **Releasable point**: `v0.3.1` (Phase A as its own release, no driver changes).
+  2. **Integration level**: pilot guard explicitly sets **vim keymap** (switch via `handle_raw_key("\x1f")` after startup or specify at construction), place focus on `EditorView` then `press("ctrl+p")` asserting palette opens — only after A1 lands can this test go green, i.e. guard and fix take effect synchronously;
+
+  3. **Reverse drill redo**: comment out the ctrl+p line of `handle_global_chord` → both tests above must turn red → revert. **Drill result (red) must be recorded in the commit message**.
+
+- **Acceptance**: `pytest tests/test_dispatch_guards.py -q` all green and drill reproducibly red.
+
+### A4 — Documentation and Wrap-up
+
+
+
+- `keybinding-fix-wt-gates-matrix-plan-e.md` real-device matrix backfilled per Phase A post re-test results; `review.md` IKH1RA entry supplemented with "still failing under vim → Phase A" section; this file's checkbox status; issue reply draft rewritten (explaining the two-layer root cause).
+
+- **Release point**: `v0.3.1` (Phase A as a standalone version, no driver changes).
+
+
 
 ---
 
-## 3. Phase B — Windows Input Channel Rewrite (option B's main body; why only ctrl+1-class keys remain)
 
-> Reshuffled from `win-keybinding-protocol-plan.md` (P0–P9); anchors calibrated to the
-> layered refactoring (see that file's header 2026-09-26 calibration table).
-> Re-evaluate after Phase A lands: if everything except ctrl+1 works under vim/vsc,
-> Phase B's user value = `ctrl+1`/`alt+digit`-class keys with no legacy encoding +
-> the `:keys` diagnostics panel; decide whether to start based on demand heat.
 
-| Step | Content | Key anchors (post-refactor) | Acceptance |
+## III. Phase B — Windows Input Channel Rewrite (Plan B Body, the Only Reason Remaining for ctrl+1-class Keys)
+
+
+
+> Reordered from `win-keybinding-protocol-plan.md` (P0–P9), anchors recalibrated per layered refactoring (see the 2026-09-26 calibration table at the head of that file).
+
+> Re-evaluate after Phase A lands: if everything except ctrl+1 is available under vim/vsc, Phase B's user value = `ctrl+1`/`alt+digit` etc.
+
+> legacy-encoding-less keys + `:keys` troubleshooting panel; decide whether to launch based on demand heat.
+
+| Step | Content | Key Anchor (post-refactoring) | Acceptance |
 |---|---|---|---|
-| B1 | `yate/keyproto/` L0 subpackage: `KeyChord` (vk/modifiers/char), `legacy.py` (C0 codec, absorbing `editor_view/keys.py`'s two tables), `aliases.py` (canonical name normalization) | new package, doesn't import upper yate layers | full unit-test coverage; pyright 0 |
-| B2 | `YateWindowsDriver`: subclass/copy-adapt of Textual's `Win32Driver`, reads `dwControlKeyState` to synthesize full chords; probes whether the terminal declares win32-input-mode (`CSI ... ; modifiers ; vk ; keydown-u`) | `textual/drivers/win32.py` as reference | under WT the ctrl+1 event arrives and `event.key` naming is stable |
-| B3 | Injection: `YateApp` class attribute `driver_class` (near `app.py:31`) + `App.get_driver` override; events enter the existing dispatch (A1's entry), not bypassing R10 | `yate/app.py` | pilot full regression green |
-| B4 | Config `key_protocol = auto\|win32-input\|kitty\|legacy` (`yate/config.py:50` `_KNOWN_OPTIONS`) + manual + `:keys` panel (`yate/diagnostics.py`) | old plan P5/P7 | real-machine matrix all three ✅ including ctrl+1 |
-| B5 | Real-machine matrix re-test + release `v0.4.0` | — | — |
+| B1 | `yate/keyproto/` L0 subpackage: `KeyChord` (vk/modifier/char), `legacy.py` (C0 codec, absorbing the two tables of `editor_view/keys.py`), `aliases.py` (canonical name normalization) | New package, does not import yate upper layers | Full unit test coverage; pyright 0 |
+| B2 | `YateWindowsDriver`: based on Textual `Win32Driver` subclass/copy retrofit, reads `dwControlKeyState` to synthesize complete chord; probe whether terminal declares win32-input-mode (`CSI ... ; modifiers ; vk ; keydown-u`) | `textual/drivers/win32.py` as reference | Under WT ctrl+1 event arrives and `event.key` naming is stable |
+| B3 | Injection: `YateApp` class attribute `driver_class` (`app.py:31` nearby) + `App.get_driver` override; event enters existing dispatch (A1 entry), does not bypass R10 | `yate/app.py` | pilot full regression green |
+| B4 | Configure `key_protocol = auto\|win32-input\|kitty\|legacy` (`yate/config.py:50` `_KNOWN_OPTIONS`) + manual + `:keys` panel (`yate/diagnostics.py`) | Old plan P5/P7 | Real-device matrix all three ✅ including ctrl+1 |
+| B5 | Real-device matrix re-test + release `v0.4.0` | — | — |
+
+
 
 ---
 
-## 4. Architecture Compliance Self-Check (Phase A's new code checked item by item)
 
-- [ ] Dependency direction: `EditorView` consumes the global chord check via a
-  `Callable[[str], bool]` callback (R3), doesn't import `yate.editor`; `Editor` doesn't
-  import `editor_view` in reverse (L3→L2's existing constructor-injection direction);
-- [ ] State ownership: the global chord check is "an operation spanning multiple
-  collaborators" → `Editor` (L3), not in `EditorSession` (L1), not in components;
-- [ ] No new `Protocol` / `TYPE_CHECKING` / `Any` (R2/R6); no `*Host/*Ops/*Delegate` naming;
-- [ ] R10 restated/revised: change to the "stop only when consumed" semantics and sync
-  `architecture-boundaries.md` (R10's original text "unconsumed keys must not bubble"
-  conflicts with this plan — unconsumed keys **must** bubble; what is forbidden is
-  "bubbling after consumption, causing double dispatch"; the rules file is updated
-  together with A1's commit);
-- [ ] pyright strict zero diagnostics; all 13 `tests/test_architecture.py` cases green.
 
-## 5. Risks and Rollback
+## IV. Architecture Compliance Self-Check (Phase A New Code, Item by Item)
 
-- A1 touches the global keypress main path, large regression surface → A3 guard first
-  (red) → A1 implementation (green) within a single commit; on trouble revert a single commit;
-- "stop only when consumed" may let keys previously swallowed unconditionally by
-  EditorView leak to the App layer, creating new behavior (e.g. unmapped printable chars
-  bubbling up under vim) → `dispatch_key` keeps swallowing printable chars (editor
-  semantics); only **unprintable and unmapped** keys bubble; the boundary goes into
-  A1's tests;
-- if evidence shows ctrl+/ belongs to Phase B (lost at the driver layer), Phase A's
-  acceptance degrades to "ctrl+p, ctrl+shift+e, ctrl+q all working under both vsc/vim",
-  with ctrl+/ handed over to B4's matrix.
+
+
+- [ ] Dependency direction: `EditorView` consumes global-chord judgment via `Callable[[str], bool]` callback (R3), does not import `yate.editor`; `Editor` does not import `editor_view` in reverse (L3→L2 existing construct-injection direction);
+
+- [ ] State attribution: global-chord judgment is a "cross-collaborator operation" → `Editor` (L3), not in `EditorSession` (L1), not in component;
+
+- [ ] No new `Protocol` / `TYPE_CHECKING` / `Any` (R2/R6); naming has no `*Host/*Ops/*Delegate`;
+
+- [ ] R10 restatement revision: change to "**stop only when consumed**" semantics and sync `architecture-boundaries.md` (R10 original "unconsumed keys must not bubble" conflicts with this plan — unconsumed keys **must** bubble; what is forbidden is "consumed yet still bubbling causing second dispatch"; the rule file is updated together with the A1 commit);
+
+- [ ] pyright strict zero diagnostics; `tests/test_architecture.py` 13 cases all green.
+
+
+
+## V. Risks and Rollback
+
+
+
+- A1 touches the global keypress main path, large regression surface → A3 guard first (red) → A1 implementation (green) completed within a single commit; on problem revert single commit;
+
+- "Stop only when consumed" may let keys previously unconditionally swallowed by EditorView leak to the App layer producing new behavior (e.g. under vim unbound printable chars bubble into App) → `dispatch_key` keeps swallowing printable chars (editor semantics), only **non-printable and unmapped** keys bubble; boundary written into A1 tests;
+
+- If ctrl+/ evidence attribution belongs to Phase B (lost at driver layer), Phase A acceptance criteria is downgraded to "vsc/vim dual keymap ctrl+p, ctrl+shift+e, ctrl+q all pass", ctrl+/ handed to B4 matrix.

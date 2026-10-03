@@ -10,6 +10,7 @@
 - **重构计划**
   - [app-capability-injection-plan（消除 App[Any]/App[object] 与流程模块 self.app）](app-capability-injection-plan.zh)
   - [双语 Changelog 自动维护与运行时展示实施计划](changelog-plan.zh)
+  - [system-clipboard PR #45 第二轮评审修复方案](clipboard-review-round2-fixes-plan.zh)
   - [代码覆盖率 + 测试补充计划](code-coverage-and-test-expansion-plan.zh)
   - [代码审查修复计划（原子保存 / undo 上限 / 脏标记 / 期望列 / 工作区信任）](code-review-fixes-plan.zh)
   - [Completion Staleness Check Fix Plan](completion-staleness-check-plan.zh)
@@ -28,12 +29,16 @@
   - [Overlay Theme Consistency — Implementation Plan](overlay-theme-consistency-plan.zh)
   - [pack-wiki 计划：tools.pack 新增 wiki 生成器（双语项目 Wiki）](pack-wiki-plan.zh)
   - [pack-wiki 评审修复计划（PR #39 AI 队友审查项）](pack-wiki-review-fixes-plan.zh)
+  - [PR #47 评审修复方案（pr47-review-fixes）](pr47-review-fixes-plan.zh)
+  - [py-style-audit-plan](py-style-audit-plan.zh)
   - [测试迁移 pytest 与 ~/.yate 隔离实施计划](pytest-isolation-plan.zh)
   - [计划：只读选项与命令（issue IKHAD5）](readonly-option-plan.zh)
   - [Release 工具加固方案：前置守卫 + 自动回滚](release-tool-hardening-plan.zh)
   - [Release 自动化工具实施计划](release-tool-plan.zh)
   - [移除 TYPE_CHECKING 循环依赖重构（合并文档）](remove-type-checking-refactor.zh)
   - [review-vscode-keymap-plan](review-vscode-keymap-plan.zh)
+  - [reviews-open-issues-fixes-plan（reviews 未闭环问题核实与修复）](reviews-open-issues-fixes-plan.zh)
+  - [reviews-plans-full-sweep-plan（reviews + plans 全量清查与未闭环项修复）](reviews-plans-full-sweep-plan.zh)
   - [屏保精灵注册开放给扩展（`api.sprites`）方案](screensaver-extension-api-plan.zh)
   - [screensaver 分支评审 P1–P7 修复方案](screensaver-p1-p7-fix-plan.zh)
   - [editor_view：滚动条主题化 + Tab 点击切换 实施计划](scrollbar-tab-click-plan.zh)
@@ -41,6 +46,7 @@
   - [冒烟测试改进计划](smoke-test-improvement-plan.zh)
   - [拆分并移除 `AppProtocol` 重构方案](split-app-protocol-plan.zh)
   - [编辑器窗格分割（vim :split / :vsplit）实现方案](split-panes-plan.zh)
+  - [system-clipboard-plan（系统剪贴板集成，Gitee issue IKJHBO）](system-clipboard-plan.zh)
   - [Plan: 从 app.py 拆分 CSS 到 tcss 文件并集成打包](tcss-split-plan.zh)
   - [theme-ownership 重构方案（已拆分，本文件为指针）](theme-ownership-plan.zh)
   - [主题扩展计划：One / Gruvbox 内置 + Dracula / Ayu 主题模板](themes-expansion-plan.zh)
@@ -50,6 +56,7 @@
   - [崩溃与追踪日志统一方案 —— 已实现设计](unify-crash-tracing-plan.zh)
   - [vim motion 边界偏差修复方案（w/b/$/G，review-vim-keymap 续作）](vim-keymap-review-motion-fixes-plan.zh)
   - [vim keymap 通篇评审报告与修复方案（review-vim-keymap）](vim-keymap-review-plan.zh)
+  - [wiki-translate-progress-plan](wiki-translate-progress-plan.zh)
   - [yate 键盘输入重构 · 主计划（Windows Terminal 快捷键失效的根治）](win-keybinding-plan.zh)
   - [方案 B 详细实施计划：Windows 键盘输入通道重构 + 键盘协议层](win-keybinding-protocol-plan.zh)
   - [:wq 数据丢失残留修复计划](wq-safety-plan.zh)
@@ -58,11 +65,13 @@
 - **计划集**
   - **app-layering-refactoring-plans** — [总纲](app-layering-refactoring-plans/overview.zh)（8 篇）
   - **code-review-fix-plans**（19 篇）
+  - **diag-package-sync-plans** — [总纲](diag-package-sync-plans/overview.zh)（3 篇）
   - **editor-refactoring-plans** — [总纲](editor-refactoring-plans/overview.zh)（6 篇）
   - **editor-split-plans** — [总纲](editor-split-plans/overview.zh)（7 篇）
   - **fancy-sym-plans** — [总纲](fancy-sym-plans/overview.zh)（7 篇）
   - **keybinding-fix-wt** — [总纲](keybinding-fix-wt/overview.zh)（9 篇）
   - **python-312-upgrade-plans** — [总纲](python-312-upgrade-plans/overview.zh)（6 篇）
+  - **remove-inline-default-css-plans** — [总纲](remove-inline-default-css-plans/overview.zh)（4 篇）
   - **theme-layer-refactor-plans** — [总纲](theme-layer-refactor-plans/overview.zh)（5 篇）
   - **theme-ownership-refactoring-plans** — [总纲](theme-ownership-refactoring-plans/overview.zh)（7 篇）
 - **评审记录**
@@ -92,5 +101,10 @@
   - [yate Code Review — Gitee PR #38 评审（vscode 键位 review 分支）— 2026-09-29](2026-09-29-pr38-vscode-keymap.zh)
   - [yate Code Review — Gitee PR #40 评审（logs/tcss 外壳重构分支）— 2026-09-30](2026-09-30-pr40-logs-tcss-shell-refactor.zh)
   - [Gitee PR #39 第三轮 AI 评审登记（wiki 生成器 + translate 模块）— 2026-10-01](2026-10-01-pack-wiki-round3-review.zh)
+  - [Gitee PR #43 AI 评审登记（reviews-open-issues-fixes 分支全量）— 2026-10-02](2026-10-02-pr43-reviews-sweep-review.zh)
+  - [Gitee PR #44 AI 评审登记（py-style-audit 分支全量）— 2026-10-02](2026-10-02-pr44-py-style-audit-review.zh)
+  - [Gitee PR #45 AI 评审登记（system-clipboard 分支）— 2026-10-02](2026-10-02-pr45-system-clipboard-review.zh)
+  - [yate Code Review — Gitee PR #46 评审（remove-inline-default-css 分支）— 2026-10-02](2026-10-02-pr46-remove-inline-default-css-review.zh)
+  - [yate Code Review — Gitee PR #47 评审（diag-package-sync 分支）— 2026-10-03](2026-10-03-pr47-ai-review.zh)
   - [yate Code Review（评审总纲索引）](README.zh)
   - [yate Code Review — 历史问题（早期登记，无日期）](legacy-issues.zh)

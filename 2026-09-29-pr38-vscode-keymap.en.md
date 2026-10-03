@@ -8,35 +8,35 @@
 
 > **Scope**: PR #38 `review-vscode-keymap` → `master` (issue IKJ2V1 "Review vscode keymap":
 
-> full audit of the vsc binding table + vim/vsc conflict check + ctrl-e/ctrl-shift-e same-byte dedup fix + 3 regression tests).
+> Full verification of vsc bindings + vim/vsc conflict investigation + ctrl-e/ctrl-shift-e same-byte deduplication fix + 3 regression-prevention tests).
 
-> Registered here: **Gitee AI teammate review** ([original comment](https://gitee.com/jermaine/yate/pulls/38#note_51409299_conversation_191192278)):
+> This review registers the **Gitee AI teammate review** ([original comment](https://gitee.com/jermaine/yate/pulls/38#note_51409299_conversation_191192278)):
 
-> Verdict **⚠️ no blockers, merge after optimization** — functionality and logic / security / performance all ✅ passed,
+> Conclusion **⚠️ No blocking issues, mergeable after optimization** — Functionality and logic / security / performance all ✅ pass,
 
-> maintainability ⚠️ needs optimization, risk level **low** (0 blockers / 1 improvement).
+> Maintainability ⚠️ pending optimization, risk level **low** (0 blocking / 1 improvement).
 
-> See [review-vscode-keymap-plan.md](../documents/review-vscode-keymap-plan.md) for the branch plan and execution log.
-
-
-
-### Item-by-item Registration and Handling of AI Findings
+> Branch plan and execution log: see [review-vscode-keymap-plan.md](../documents/review-vscode-keymap-plan.md).
 
 
 
-- [ ] **Improvement: insufficient diagnostic information in the duplicate key detection assertion (maintainability, low)** —
+### Itemized Registration and Disposition of AI Findings
+
+
+
+- [x] **Improvement: insufficient diagnostic info in duplicate-key detection assertion (maintainability, low)** —
 
   [`tests/test_vsc_keymap.py`](../../tests/test_vsc_keymap.py)
 
   `test_vsc_has_no_duplicate_raw_keys` uses
 
-  `assert len(keys) == len(set(keys))`, so on failure pytest only shows a count mismatch,
+  `assert len(keys) == len(set(keys))`; on failure pytest only shows the count mismatch,
 
-  **which makes it impossible to directly locate which raw key is duplicated** — yet this test exists precisely to guard against
+  **cannot directly pinpoint which raw key was duplicated** — yet this test guards precisely against
 
-  hard-to-trace defects like the `Keymap._index` silent override (last one wins), so the failure output should name the duplicate key directly.
+  hard-to-find defects like `Keymap._index` silently overriding (last one wins); the failure output should name the duplicate key directly.
 
-  The reviewer suggests using `Counter` to explicitly list the duplicates:
+  The reviewer suggested using `Counter` to explicitly list duplicates:
 
 
 
@@ -62,6 +62,12 @@
 
 
 
-  *🔧 Registered TODO (2026-09-29) — Low/maintainability, does not block merging; recommended to adopt before merging
+  *✅ Fixed (2026-10-01, `3c1cee2`) — adopted the Counter form given in the review:
 
-  (the change is limited to the assertion style in that test file; test behavior and pass status remain unchanged).*
+  `test_vsc_has_no_duplicate_raw_keys` changed to `Counter` counting + `dupes` list +
+
+  `assert not dupes, f"duplicate raw keys found: {dupes}"`; failure output now names the duplicate key directly;
+
+  test behavior and pass status unchanged. (Remediation source:
+
+  [reviews-open-issues-fixes-plan.md](../documents/reviews-open-issues-fixes-plan.md))*
