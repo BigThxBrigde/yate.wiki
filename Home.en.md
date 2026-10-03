@@ -37,6 +37,7 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [overlay-theme-consistency-plan](overlay-theme-consistency-plan.en)
 - [pack-wiki-plan](pack-wiki-plan.en)
 - [pack-wiki-review-fixes-plan](pack-wiki-review-fixes-plan.en)
+- [path-space-handling-plan](path-space-handling-plan.en)
 - [pr47-review-fixes-plan](pr47-review-fixes-plan.en)
 - [py-style-audit-plan](py-style-audit-plan.en)
 - [pytest-isolation-plan](pytest-isolation-plan.en)
@@ -202,6 +203,9 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [2026-10-02-pr45-system-clipboard-review](2026-10-02-pr45-system-clipboard-review.en)
 - [2026-10-02-pr46-remove-inline-default-css-review](2026-10-02-pr46-remove-inline-default-css-review.en)
 - [2026-10-03-pr47-ai-review](2026-10-03-pr47-ai-review.en)
+- [2026-10-03-pr49-diff-tool-ai-review](2026-10-03-pr49-diff-tool-ai-review.en)
+- [2026-10-03-pr51-path-space-ai-review](2026-10-03-pr51-path-space-ai-review.en)
+- [2026-10-03-wiki-translate-progress](2026-10-03-wiki-translate-progress.en)
 - [README](README.en)
 - [legacy-issues](legacy-issues.en)
 

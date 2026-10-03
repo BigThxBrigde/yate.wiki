@@ -37,6 +37,7 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [Overlay Theme Consistency — Implementation Plan](overlay-theme-consistency-plan.zh)
 - [pack-wiki 计划：tools.pack 新增 wiki 生成器（双语项目 Wiki）](pack-wiki-plan.zh)
 - [pack-wiki 评审修复计划（PR #39 AI 队友审查项）](pack-wiki-review-fixes-plan.zh)
+- [path-space-handling-plan（路径空格检测与修复，issue IKJK0B）](path-space-handling-plan.zh)
 - [PR #47 评审修复方案（pr47-review-fixes）](pr47-review-fixes-plan.zh)
 - [py-style-audit-plan](py-style-audit-plan.zh)
 - [测试迁移 pytest 与 ~/.yate 隔离实施计划](pytest-isolation-plan.zh)
@@ -202,6 +203,9 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [Gitee PR #45 AI 评审登记（system-clipboard 分支）— 2026-10-02](2026-10-02-pr45-system-clipboard-review.zh)
 - [yate Code Review — Gitee PR #46 评审（remove-inline-default-css 分支）— 2026-10-02](2026-10-02-pr46-remove-inline-default-css-review.zh)
 - [yate Code Review — Gitee PR #47 评审（diag-package-sync 分支）— 2026-10-03](2026-10-03-pr47-ai-review.zh)
+- [yate Code Review — Gitee PR #49 评审（diff-tool 分支）— 2026-10-03](2026-10-03-pr49-diff-tool-ai-review.zh)
+- [yate Code Review — Gitee PR #51 评审（fix/path-space-handling 分支）— 2026-10-03](2026-10-03-pr51-path-space-ai-review.zh)
+- [wiki 翻译进度改动评审（PR !50）](2026-10-03-wiki-translate-progress.zh)
 - [yate Code Review（评审总纲索引）](README.zh)
 - [yate Code Review — 历史问题（早期登记，无日期）](legacy-issues.zh)
 
