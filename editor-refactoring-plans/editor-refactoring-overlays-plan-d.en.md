@@ -1,12 +1,16 @@
-# plan_D — Moving overlays Out of the Flow (Wave 4)
+# plan_D — moving overlays out of the flow (Wave 4)
 
-## Goal
 
-Move the full-screen overlays (help / manual / changelog / both palettes / screensaver) out to
 
-`yate/overlays.py`, with `push_overlay` belonging there as well (shell_flow already injects an equivalent callback, so there's no backward dependency).
+> **Implementation status**: ✅ Implemented — 2026-10-05 full audit: the document's self-description matches the code artifacts.
 
-## Files Changed (Exclusive)
+Full-screen overlays (help / manual / changelog / dual palette / screensaver) have been moved out to
+
+`yate/overlays.py`, with `push_overlay` also moving there (shell_flow has injected an equivalent callback and does not depend back on it).
+
+
+
+## Changed files (exclusive)
 
 - New file `yate/overlays.py`
 
@@ -14,15 +18,19 @@ Move the full-screen overlays (help / manual / changelog / both palettes / scree
 
 - `tests/test_architecture.py` (R11 registration)
 
-## Inputs (Methods to Move Out, editor.py Line Numbers)
 
-| Method | Lines | Destination |
+
+## Input (methods moved out, editor.py line numbers)
+
+| Method | Line | Destination |
 |---|---|---|
 | `push_overlay` | 1399-1412 | `OverlayController.push` |
 | `show_help` | 1414-1417 | `OverlayController.show_help` |
-| `show_manual` / `show_changelog` / `_open_doc` | 1419-1430 | Same names / `_open_doc` |
-| `open_file_palette` / `open_command_palette` / `_palette` | 1432-1453 | Same names / `_palette` |
+| `show_manual` / `show_changelog` / `_open_doc` | 1419-1430 | same name / `_open_doc` |
+| `open_file_palette` / `open_command_palette` / `_palette` | 1432-1453 | same name / `_palette` |
 | `toggle_screensaver` | 1455-1490 | `OverlayController.toggle_screensaver` |
+
+
 
 ## Implementation
 
@@ -36,9 +44,9 @@ Move the full-screen overlays (help / manual / changelog / both palettes / scree
 
    `run_command: Callable[[str], None]`, `refresh: Callable[[], None]`.
 
-   (14 parameters is a bit heavy — palette/help genuinely need these capabilities; it's isomorphic to CompletionController's 9 parameters, acceptable, and recorded as a known trade-off.)
+   (14 parameters is somewhat heavy — palette/help genuinely need these capabilities; structurally identical to CompletionController's 9 parameters, which is acceptable and recorded as a known trade-off.)
 
-2. Thin delegation in editor.py (6 call sites in actions.py + 7 in commands.py + possible direct calls in tests):
+2. editor.py thin delegation (actions.py 6 sites + commands.py 7 sites + tests may call directly):
 
    `push_overlay` / `show_help` / `show_manual` / `show_changelog` /
 
@@ -46,11 +54,11 @@ Move the full-screen overlays (help / manual / changelog / both palettes / scree
 
    `_open_doc` / `_palette` are internalized and not retained.
 
-3. Rebind the `push_overlay` callback injected by `shell_flow` (Wave 3) to `self.overlays.push` —
+3. The `push_overlay` callback injected by `shell_flow` (Wave 3) is rebound to `self.overlays.push` —
 
-   in terms of implementation order, Wave 3 first injects `ed.push_overlay` (still an Editor method at that point), then Wave 4 just rebinds the
+   in implementation order Wave 3 injected `ed.push_overlay` first (still an Editor method at that point), then Wave 4 simply rebinds
 
-   callback target, leaving zero diff in shell_flow.py itself.
+   the callback target; shell_flow.py itself has zero diff.
 
 4. `toggle_screensaver` needs `character_names` (editor_sprites, L0 leaf) and
 
@@ -62,15 +70,19 @@ Move the full-screen overlays (help / manual / changelog / both palettes / scree
 
    "yate.editor_view.screensaver"}`.
 
-6. The screensaver idle poll (app.py:278 via `editor.execute_action`) goes through execute_action with an
+6. The screensaver idle polling (app.py:278 via `editor.execute_action`) goes through execute_action →
 
-   unchanged delegation chain, so there's no double-dispatch problem (R10 not involved).
+   the delegation chain is unchanged, with no double-dispatch issue (R10 not involved).
+
+
 
 ## Output / Acceptance
 
-Unified gate all 0; smoke help_modal / file_palette scenarios green; F1 / Ctrl+P /
+Unified gate all 0; smoke's help_modal / file_palette scenarios green; F1 / Ctrl+P /
 
-Alt+Shift+P / :manual behavior unchanged (zero diff in tests).
+Alt+Shift+P / :manual behavior unchanged (tests zero diff).
+
+
 
 ## Rollback
 

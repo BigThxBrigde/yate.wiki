@@ -1,101 +1,131 @@
-# app-capability-injection-plan (Eliminating App[Any]/App[object] and `self.app` in Flow Modules)
+# app-capability-injection-plan (Eliminating App[Any]/App[object] and flow modules' self.app)
 
-Source: gitee issue `IKJB0Q` (ENH - Eliminate App[object], App[Any], and the chaos of `self.app` across modules; consider refactoring).
 
-Two rounds of issue comments have converged on the final design — **Semantic Capability Injection**:
 
-`App[None]` precision + verbs injected as bound methods + queries surfaced as `Callable` + AST guards.
+> **Implementation status**: ✅ Implemented — 2026-10-05 full reconciliation: the document's self-description is consistent with the code artifacts.
 
-This plan is written to disk per plan-before-execute; execution branch `ref/app-capability-injection`.
+Two rounds of issue comments converged on the final design — **Semantic Capability Injection**:
 
-## 〇. Point-by-Point Comparison with Issue Comment note_51414622 (Final Recommendation)
+`App[None]` precision + verbs injected via bound methods + queries surfaced via `Callable` + AST guards.
 
-That comment's §5.5 gives a Stage 0-5 rollout path; this plan maps onto it as follows:
+This plan is persisted per plan-before-execute; execution branch `ref/app-capability-injection`.
 
-| Comment Stage | Content | Landing Point in This Plan |
+
+
+## 0. Section-by-section mapping against issue comment note_51414622 (final proposal)
+
+
+
+That comment's §5.5 gives the Stage 0-5 rollout path; this plan maps to it as follows:
+
+
+
+| Comment Stage | Content | This plan's landing point |
 |---|---|---|
-| Stage 0 | Plan document written to disk and approved | This document (`.trae/documents/app-capability-injection-plan.md`) |
-| Stage 1 | 7 sites `App[Any]/App[object]` → `App[None]` | §5 Stage 1 (verbatim identical) |
-| Stage 2 | `has_modal_screen` unified across three sites, surfaced to Editor | §5 Stage 2, CompletionFlows row: delete `_modal`, inject `has_modal_screen: Callable[[], bool]` (wired to `ed.has_modal_screen`); window_flows already accepted that Callable, Editor is the sole owner |
-| Stage 3 | Module-by-module capability-ization, **one commit per module**, order document_flows → shell_flows → lsp_sync → completion → window_flows → overlays | §5 Stage 2's 6-module table; execution strictly follows that order with an independent commit per module (this plan's Stage 2 is the comment's Stage 3) |
-| Stage 4 | Decision point: Editor keeps `App[None]` (default) or full slicing | Adopted the default: Editor remains the sole holder of `App[None]` (declared in §1 Non-Goals + §4 architecture diagram; the ADR is recorded in this document, no separate doc needed) |
-| Stage 5 | 2 new guards + `architecture-boundaries.md` §4 interaction table / §6 + `overview.md` sync + CHANGELOG | §5 Stage 3 (guards and doc sync), Stage 4 (gates and wrap-up) |
-| Guard 3 (marked "optional" in the comment) | Whitelist for `self.app.<attr>` inside Editor | **Not done this round**: the comment explicitly marks it optional, and Guard 2 (L3, ban `self.app` except in editor.py) already makes Editor the only writable point; the remaining marginal benefit of a whitelist is just "new out-of-position API surface inside Editor"; enable it later if Editor's `self.app` usage expands |
-| Verification commands | pyright strict 0 diagnostics / `pytest tests/ -q` all green / smoke `--fail-only` | §5 Stage 4 + §7 verification command summary (consistent) |
+| Stage 0 | Plan document persisted and approved | This document (`.trae/documents/app-capability-injection-plan.md`) |
+| Stage 1 | 7 `App[Any]/App[object]` → `App[None]` | §5 Stage 1 (verbatim) |
+| Stage 2 | Unify `has_modal_screen` in three places, surfacing to Editor | §5 Stage 2 CompletionFlows row: remove `_modal`, inject `has_modal_screen: Callable[[], bool]` (wired to `ed.has_modal_screen`); window_flows already collected that Callable, with Editor as the sole owner |
+| Stage 3 | Capability-ize module by module, one commit per module, order document_flows → shell_flows → lsp_sync → completion → window_flows → overlays | The 6-module table in §5 Stage 2; during execution strictly follow that order, one independent commit per module (this plan's Stage 2 is the comment's Stage 3) |
+| Stage 4 | Decision point: Editor keeps `App[None]` (default) or full slicing | Adopt the default: Editor keeps `App[None]` as the sole holder (declared in §1 Non-goals + §4 architecture diagram; ADR recorded in this document, no separate doc needed) |
+| Stage 5 | 2 new guards + `architecture-boundaries.md` §4 interaction table/§6 + `overview.md` sync + CHANGELOG | §5 Stage 3 (guards and doc sync), Stage 4 (gating and wrap-up) |
+| Guard 3 (comment marks "optional") | Editor-internal `self.app.<attr>` allowlist | **Not done this round**: the comment explicitly marks it optional, and Guard 2 (L3 forbids `self.app` except editor.py) already makes Editor the only writable point, so the marginal benefit of the allowlist is only "catching newly added out-of-bounds API surface inside Editor"; enable it later if Editor's `self.app` usage expands |
+| Verification commands | pyright strict 0 diagnostics / `pytest tests/ -q` all green / smoke `--fail-only` | §5 Stage 4 + §7 acceptance command summary (consistent) |
+
+
 
 The comment's §5.1 factual basis (run_worker 12 sites, screen stack 7 sites, focused 5 sites, theme bridge/exit 4 sites)
 
-matches §2 research fact list #2/#3; design rules D1-D4 land in Stage 2 (D1/D2/D3)
+matches survey facts #2/#3 in §2; the four design rules D1-D4 land in Stage 2 (D1/D2/D3)
 
 and Stage 3 (D4) respectively.
 
-## 一. Goals and Non-Goals
+
+
+## 1. Goals and Non-goals
+
+
 
 ### Goals
 
-1. Eliminate `App[Any]` / `App[object]` annotations repo-wide: 7 injection sites aligned with `YateApp(App[None])`.
 
-2. The 6 L3 flow classes stop holding an `app` handle entirely (`self.app` disappears): verbs are received as **bound methods**
 
-   (`spawn` etc.; pyright derives the full signature automatically from the Textual definition at the wiring site, zero mirroring tax),
+1. Eliminate all `App[Any]` / `App[object]` annotations repo-wide: align the 7 injection sites with `YateApp(App[None])`.
 
-   state queries are received as **semantic `Callable`** (provided by Editor — the state owner — reusing the existing
+2. The 6 L3 flow classes no longer hold an `app` handle at all (`self.app` disappears): verbs take **bound methods**
 
-   `has_modal_screen` / `push_overlay` injection pattern, zero new types, zero Protocols, zero rule reversals).
+   (`spawn`, etc.; pyright auto-derives the full signature from the Textual definition at the wiring site, zero mirroring tax),
 
-3. `Editor` becomes L3's sole `App[None]` holder and capability distribution point.
+   state queries take **semantic `Callable`s** (provided by Editor — the state owner — reusing the existing
 
-4. Guards solidified: 2 new architecture tests (ban `App[Any]`/`App[object]`; ban `self.app` in L3 except in `editor.py`),
+   `has_modal_screen` / `push_overlay` injection pattern, zero new types, zero Protocol, zero rule reversals).
 
-   architecture tests 20 → 22.
+3. `Editor` becomes the sole `App[None]` holder and capability distribution point at L3.
 
-5. Rules and docs synced: `architecture-boundaries.md` (§4 interaction table + §6 guard list),
+4. Solidify guards: 2 new architecture tests (forbid `App[Any]`/`App[object]`; L3 forbids `self.app` except `editor.py`), architecture tests 20 → 22.
 
-   the layering master outline `overview.md`, and CHANGELOG.
+5. Sync rules and docs: `architecture-boundaries.md` (§4 interaction table + §6 guard list),
 
-### Non-Goals
+   the layering overview `overview.md`, and CHANGELOG.
 
-- Leave `Editor`'s own `self.app` usages untouched (screen stack / focused / theme bridge / run_worker / exit —
 
-  Editor is by design the sole holding point).
 
-- No Plan B (scoped Protocol), no capability push-down to L1 (see rejected alternatives).
+### Non-goals
 
-- No runtime behavior changes; no new `*Ui` packaging records (measured parameter delta is at most +2, below
 
-  `window_flows`' existing 12-parameter precedent).
 
-- Do not touch `editor_view/*` (L2 has zero `self.app` usage, already covered by R3).
+- Do not touch `Editor`'s own `self.app` usage (screen stack/focused/theme bridge/run_worker/exit —
 
-## 二. Research Fact List (All Verified by Measurement)
+  Editor is the sole holder by design).
+
+- Do not do Option B (scoped Protocol), do not sink capability to L1 (see rejected alternatives).
+
+- Do not change any runtime behavior; do not add new `*Ui` packaging records (measured max parameter increase is +2, below
+
+  the existing 12-parameter precedent in `window_flows`).
+
+- Do not handle `editor_view/*` (L2 has zero `self.app` usage, already covered by R3).
+
+
+
+## 2. Survey fact list (all empirically verified)
+
+
 
 | # | Fact | Location |
 |---|---|---|
-| 1 | `YateApp(App[None])`, the real type is precise | `yate/app.py:79` |
+| 1 | `YateApp(App[None])`, precise true type | `yate/app.py:79` |
 | 2 | 7 injection sites: `App[Any]`×4 (editor/overlays/lsp_sync/shell_flows) + `App[object]`×3 (completion/document_flows/window_flows) | `yate/editor.py:339`, `yate/completion.py:46`, `yate/document_flows.py:50`, `yate/overlays.py:37`, `yate/lsp_sync.py:33`, `yate/window_flows.py:46`, `yate/shell_flows.py:34` |
-| 3 | `self.app` usages: 29 total — 10 in Editor itself (kept), 19 across 6 flow modules (eliminated) | grep measurement |
-| 4 | `has_modal_screen` query duplicated in 3 places; window_flows already injects it as `Callable[[], bool]` (`ed.has_modal_screen` plain method passed directly) | `yate/editor.py:462`, `yate/completion.py:84-85`, `yate/editor.py:275` |
-| 5 | `focused is explorer_tree` query duplicated in 2 places (one in Editor, two in window_flows) | `yate/editor.py:616`, `yate/window_flows.py:187,191` |
-| 6 | lsp_sync's `prompt.idle() + app.push_screen` is semantically identical to `overlays.push` (self-evident from the comment "Same pre-clear as the editor's push_overlay") | `yate/lsp_sync.py:117-122` |
-| 7 | shell_flows already accepts `push_overlay: Callable[[Screen[Any]], None]` (wired to `ed.overlays.push`) — precedent for bound-method/semantic injection | `yate/shell_flows.py:42`, `yate/editor.py:248` |
-| 8 | Textual 8.2.8 signatures: `DOMNode.run_worker(...) -> Worker[ResultType]` (no overloads; params work/name/group/description/exit_on_error/start/exclusive/thread); `App.push_screen` has `TYPE_CHECKING` overloads returning `AwaitMount \| Future`; `pop_screen() -> AwaitComplete` | `.venv/Lib/site-packages/textual/dom.py:496`, `textual/app.py:2895,3096` |
-| 9 | All constructor wiring is concentrated in `editor.py`'s `_build_widgets` / `_build_pane_stack` | `yate/editor.py:152-281` |
-| 10 | Only 1 test constructs a flow class directly (OverlayFlows + `_FakeApp`); the rest go through `run_test` with a real App | `tests/test_changelog_view.py:63` |
-| 11 | `app.py:152` is the repo's only `Editor(` construction site | grep measurement |
+| 3 | `self.app` usage totals 29 sites: Editor itself 10 (kept), 6 flow modules 19 (eliminated) | grep empirical |
+| 4 | `has_modal_screen` query duplicated in 3 places; window_flows already injects it as `Callable[[], bool]` (`ed.has_modal_screen` passed as a plain method) | `yate/editor.py:462`, `yate/completion.py:84-85`, `yate/editor.py:275` |
+| 5 | `focused is explorer_tree` query duplicated in 2 places (Editor once, window_flows twice) | `yate/editor.py:616`, `yate/window_flows.py:187,191` |
+| 6 | lsp_sync's `prompt.idle() + app.push_screen` is semantically identical to `overlays.push` (comment self-proves "Same pre-clear as the editor's push_overlay") | `yate/lsp_sync.py:117-122` |
+| 7 | shell_flows already collects `push_overlay: Callable[[Screen[Any]], None]` (wired to `ed.overlays.push`) — precedent for bound-method/semantic injection | `yate/shell_flows.py:42`, `yate/editor.py:248` |
+| 8 | Textual 8.2.8 signatures: `DOMNode.run_worker(...) -> Worker[ResultType]` (no overload; params work/name/group/description/exit_on_error/start/exclusive/thread); `App.push_screen` has a `TYPE_CHECKING` overload returning `AwaitMount \| Future`; `pop_screen() -> AwaitComplete` | `.venv/Lib/site-packages/textual/dom.py:496`, `textual/app.py:2895,3096` |
+| 9 | All construction wiring is centralized in `editor.py`'s `_build_widgets` / `_build_pane_stack` | `yate/editor.py:152-281` |
+| 10 | Only 1 test directly constructs flow classes (OverlayFlows + `_FakeApp`); the rest use `run_test` with a real App | `tests/test_changelog_view.py:63` |
+| 11 | `app.py:152` is the only `Editor(` construction site in the repo | grep empirical |
 | 12 | No worktree for this task; master `919ec4d` | `git worktree list` |
 
-## 三. Alternatives and Rejection Rationale
 
-| Alternative | Content | Rejection/Adoption Rationale |
+
+## 3. Alternative options and rejection reasons
+
+
+
+| Option | Content | Reject / adopt reason |
 |---|---|---|
-| God protocol v0 (`AppProtocol` with 88 members) | A single shared interface | **Rejected**: cause of death for v0; `app_features/` was already deleted, this would inevitably resurrect it |
-| Narrow Protocol / scoped Protocol (Plan B) | Per-consumer protocol mirroring the framework surface | **Rejected (this round)**: none of the R2 entry conditions (second shell / large-scale FakeApp unit tests / breaking Textual change) currently hold; paying the mirroring tax buys nothing. Revisit with issue Plan B when a trigger condition appears |
-| All callbacks | Everything via `Callable` | **Rejected**: long-signature mirroring tax for `run_worker`; capability slicing gets the same type-time contract for free via bound methods |
-| Capability push-down to L1 (Plan D) | Split into scheduling/navigation/theme collaborators | **Rejected**: `run_worker`/screen stack are tightly bound to the App lifecycle; pushing down would create thin wrappers = retracing the `app_features/` path; the user explicitly rejected thin delegation |
-| Annotations only, no structural change | 7 sites to `App[None]`, keep `self.app` | **Rejected (incomplete)**: only removes the "type hole"; the "semantic illusion" (parameter named app but actually a shell handle) remains; the issue's core demand is eliminating the chaos |
-| **Capability slicing injection (adopted)** | Verbs = bound methods, queries = semantic Callable, Editor sole holding point | The final version converged on across two rounds of issue comments; zero new types, zero rule reversals, zero mirroring tax, and it incidentally removes the duplication of `has_modal_screen` ×3 and `explorer_focused` ×2 |
+| God protocol v0 (`AppProtocol` 88 members) | Single shared interface | **Rejected**: v0's cause of death — `app_features/` was already deleted, would inevitably be revived |
+| Narrow Protocol / scoped Protocol (Option B) | Per-consumer mirrored framework-surface protocol | **Rejected (this round)**: R2 admission conditions (second shell / large-scale FakeApp unit tests / breaking Textual changes) none currently hold; paying mirroring tax buys nothing. Launch Option B per the issue when triggers appear |
+| All callbacks | Everything via `Callable` | **Rejected**: `run_worker`'s long-signature mirroring tax; capability slicing gets the same typed contract for free via bound methods |
+| Capability sink to L1 (Option D) | Split scheduler/navigation/theme collaborators | **Rejected**: `run_worker`/screen stack are strongly bound to App's lifecycle; sinking would force thin wrappers = retracing `app_features/`; user explicitly rejected thin delegation |
+| Only change annotations, keep structure | 7 `App[None]`, keep `self.app` | **Rejected (incomplete)**: only removes the "type hole"; the "semantic illusion" (param named app, actually a shell handle) remains; the issue's main ask is to eliminate the mess |
+| **Capability slicing injection (adopted)** | verb=bound method, query=semantic Callable, Editor sole holder | The final version converged from two issue comment rounds; zero new types, zero rule reversals, zero mirroring tax, and incidentally eliminates the `has_modal_screen` ×3 and `explorer_focused` ×2 duplications |
 
-## 四. Target Architecture
+
+
+## 4. Target architecture
+
+
 
 ```mermaid
 
@@ -125,15 +155,23 @@ flowchart TD
 
 ```
 
-## 五. Step-by-Step Implementation Plan
 
-Each step gets its own commit and its own gate: `python -m pyright yate/ tests/ tools/` zero diagnostics +
+
+## 5. Step-by-step implementation plan
+
+
+
+Each step is an independent commit with independent gating: `python -m pyright yate/ tests/ tools/` zero diagnostics +
 
 `python -m pytest tests/ -q` all green (interpreter always `.venv\Scripts\python.exe`,
 
 executed inside the worktree).
 
-### Stage 1 — Precision-ize 7 Annotations to `App[None]` (Mechanical)
+
+
+### Stage 1 — 7 annotation precision to `App[None]` (mechanical)
+
+
 
 - Input: facts #1/#2.
 
@@ -147,20 +185,30 @@ executed inside the worktree).
 
 - Acceptance: pyright + pytest all green.
 
-### Stage 2 — Per-Module Capability Slicing (Wiring Only, No Logic Changes)
 
-Constructor signature changes (`app` parameter removed, capabilities wired in per module; all wiring in `yate/editor.py`):
 
-| Module | Removed | Injected Capabilities | Replaced self.app Usages |
+### Stage 2 — Module-by-module capability slicing (wiring changes only, logic unchanged)
+
+
+
+Constructor signature changes (`app` param removed, capabilities wired per module; wiring all in `yate/editor.py`):
+
+
+
+| Module | Removed | Injected capability | Replaced `self.app` usage |
 |---|---|---|---|
 | `document_flows.py` DocumentFlows | `app` | `spawn: Callable[..., Worker[object]]` | run_worker ×2 |
 | `shell_flows.py` ShellFlows | `app` | `spawn` | run_worker ×2 |
-| `lsp_sync.py` LspSync | `app`, plus the `prompt.idle()+push_screen` segment | `spawn` + `push_overlay: Callable[[Screen[Any]], None]]` (wired to `ed.overlays.push`, reusing the existing pattern; also deletes the `prompt.idle()` pre-clear duplicated by overlays.push) | run_worker ×2, push_screen ×1 |
-| `completion.py` CompletionFlows | `app`, delete `_modal` property | `spawn` + `has_modal_screen: Callable[[], bool]` (wired to `ed.has_modal_screen`) | run_worker ×1, screen_stack ×1 |
+| `lsp_sync.py` LspSync | `app`, plus the `prompt.idle()+push_screen` block | `spawn` + `push_overlay: Callable[[Screen[Any]], None]]` (wired to `ed.overlays.push`, reusing the existing pattern; also delete the `prompt.idle()` pre-clear duplicated with overlays.push) | run_worker ×2, push_screen ×1 |
+| `completion.py` CompletionFlows | `app`, remove `_modal` property | `spawn` + `has_modal_screen: Callable[[], bool]` (wired to `ed.has_modal_screen`) | run_worker ×1, screen_stack ×1 |
 | `window_flows.py` WindowFlows | `app` | `spawn` + `explorer_focused: Callable[[], bool]` | run_worker ×4, focused ×2 |
 | `overlays.py` OverlayFlows | `app` | `push_screen: Callable[..., object]`, `pop_screen: Callable[[], object]`, `current_screen: Callable[[], Screen[Any]]` | push_screen ×1, pop_screen ×1, screen ×2 |
 
-Editor-side additions (state owner surfaced, facts #4/#5):
+
+
+Editor side additions (state owner surfaced, facts #4/#5):
+
+
 
 ```python
 
@@ -172,6 +220,8 @@ def explorer_focused(self) -> bool:
 
 
 
+
+
 def current_screen(self) -> Screen[Any]:
 
     """The screen currently on top of the shell's screen stack."""
@@ -180,74 +230,102 @@ def current_screen(self) -> Screen[Any]:
 
 ```
 
-`editor.py`'s own `handle_key:616` switches to `self.explorer_focused()`; other Editor
 
-`self.app` usages stay untouched. Wiring sites always use keyword arguments (`spawn=app.run_worker` etc.),
 
-so the wiring line is itself the contract documentation.
+`editor.py`'s own `handle_key:616` switches to using `self.explorer_focused()`; the rest of Editor's
 
-- Output: 6 flow modules with 0 `self.app` sites, `App` import reduced to type surface only (`Worker`/`Screen`).
+`self.app` usage stays unchanged. Wiring always uses keyword arguments (`spawn=app.run_worker`, etc.),
 
-- Acceptance: pyright + pytest all green + `tools` smoke test (see Stage 4 gate).
+the wiring line itself is the contract documentation.
+
+
+
+- Output: 6 flow modules have 0 `self.app` sites; `App` import only remains for type surface (`Worker`/`Screen`).
+
+- Acceptance: pyright + pytest all green + `tools` smoke (see Stage 4 gating).
 
 - Test sync: `tests/test_changelog_view.py::_make_editor`'s OverlayFlows construction changes to
 
   pass `push_screen=app.push_screen` / `pop_screen=lambda: None` /
 
-  `current_screen=lambda: app.screen` (`_FakeApp` no longer needs to be cast to App).
+  `current_screen=lambda: app.screen` (`_FakeApp` no longer needs casting to App).
 
-### Stage 3 — 2 Architecture Guards (20 → 22)
 
-Added to `tests/test_architecture.py`:
 
-1. `test_app_annotations_are_precise`: AST scan over `yate/**`, forbid
+### Stage 3 — 2 architecture guards (20 → 22)
+
+
+
+`tests/test_architecture.py` additions:
+
+
+
+1. `test_app_annotations_are_precise`: AST-scan `yate/**`, forbid
 
    `App[Any]` / `App[object]` subscripts (only `App[None]` allowed).
 
-2. `test_flow_modules_hold_no_app_handle`: AST scan over top-level modules in `yate/*.py`
+2. `test_flow_modules_hold_no_app_handle`: AST-scan top-level modules in `yate/*.py`
 
    (excluding `editor.py`), forbid `self.app` attribute chains.
 
-Guard registry sync: add an "L3 needs shell capabilities" row to `architecture-boundaries.md` §4 interaction table
 
-(verbs = bound-method injection / queries = Editor semantic Callable), add 2 case cross-references to §6;
 
-add an execution record to `app-layering-refactoring-plans/overview.md`; sync `CHANGELOG.md` +
+Sync guard registration: `architecture-boundaries.md` §4 interaction table adds an "L3 needs shell capability" row
 
-`CHANGELOG.zh.md` bilingually.
+(verb=bound-method injection / query=Editor semantic Callable), §6 adds 2 use-case cross-references;
+
+`app-layering-refactoring-plans/overview.md` adds an execution record; `CHANGELOG.md` +
+
+`CHANGELOG.zh.md` synced bilingually.
+
+
 
 - Acceptance: `python -m pytest tests/test_architecture.py -q` → 22 passed;
 
-  negative drill (temporarily restore one `App[Any]` / `self.app`, confirm the case catches it) then revert.
+  negative drill (temporarily revert one `App[Any]` / `self.app` to confirm interception) then restore.
 
-### Stage 4 — Full Gates + Wrap-Up
+
+
+### Stage 4 — Full gating + wrap-up
+
+
 
 - `python -m pyright yate/ tests/ tools/` zero diagnostics
 
 - `python -m pytest tests/ -q` all green
 
-- Smoke: `tools` smoke entry (`--fail-only`) verifies UI behavior is unchanged
+- Smoke: `tools` smoke entry (`--fail-only`) verifies UI behavior unchanged
 
-- Backfill measured numbers and deviation records into the plan document; commit step by step per `git-commit-message.md`
+- Backfill the plan doc with measured numbers and deviation records; commit step-by-step per `git-commit-message.md`
 
   (`ref(editor)`/`ref(flows)`/`test(architecture)`/`docs(rules)`…), commit only, do not push.
 
-## 六. Risk List and Rollback
 
-| Risk | Mitigation |
+
+## 6. Risk list and rollback
+
+
+
+| Risk | Measure |
 |---|---|
-| Behavior regression | Wiring-only changes, no logic changes; each Stage 2 module has an independent commit that can be reverted individually; smoke test's 932 checks as backstop |
-| `Callable[..., Worker[object]]` loses call-site keyword checking (typos in `group=`/`exclusive=`/`exit_on_error=` won't error) | Only 5 kinds of kwargs usage repo-wide, all covered by smoke paths; the wiring site (`spawn=app.run_worker`) still gets full pyright signature checking |
-| `push_screen` return value (AwaitMount) swallowed to `object` by the annotation | All 6 call sites are fire-and-forget (measured: no site uses the return value); if an await is needed later, narrow the annotation to the real type then |
-| Bound method lifecycle | `app.run_worker` etc. are bound to the App instance; App and Editor share a lifecycle (app.py holds editor), flow classes are constructed by Editor and die with it, no dangling references |
-| Test `_FakeApp` surface | Only `test_changelog_view.py` constructs a flow class directly; refactor in sync |
-| Rules drifting from code | Stage 3 forces rules + overview.md + CHANGELOG to be committed in the same batch as code |
+| Behavioral regression | Wiring-only changes, no logic changes; Stage 2 independent commit per module allows individual revert; smoke 932 checks as backstop |
+| `Callable[..., Worker[object]]` loses call-site keyword checking (`group=`/`exclusive=`/`exit_on_error=` typos won't error) | Only 5 kinds of kwargs usage repo-wide, all covered by smoke paths; the wiring site (`spawn=app.run_worker`) is still fully signature-checked by pyright |
+| `push_screen` return value (AwaitMount) swallowed to `object` by annotation | All 6 call sites are fire-and-forget (measured: none use the return value); if await is needed later, narrow the annotation to the real type at that time |
+| Bound-method lifecycle | `app.run_worker` etc. are bound to the App instance; App and Editor share a lifecycle (app.py holds editor), flow classes are constructed by Editor and live/die with it, no dangling |
+| Test `_FakeApp` surface | Only `test_changelog_view.py` directly constructs a flow class; sync-transform it |
+| Rules and code drift apart | Stage 3 forces rules + overview.md + CHANGELOG to be committed in the same batch as code |
+
+
 
 Rollback path: if any Stage hits an unresolvable problem, `git revert` that Stage's commit;
 
 the branch is independent of master and does not affect the main repo.
 
-## 七. Acceptance Command Summary (Inside the Worktree)
+
+
+## 7. Acceptance command summary (inside worktree)
+
+
 
 ```powershell
 
@@ -261,92 +339,116 @@ the branch is independent of master and does not affect the main repo.
 
 ```
 
-## 八. Execution Record (Backfilled 2026-09-30)
 
-### 8.1 Implementation Artifacts (branch `ref/app-capability-injection`, worktree
+
+## 8. Execution log (backfilled 2026-09-30)
+
+
+
+### 8.1 Implementation artifacts (branch `ref/app-capability-injection`, worktree
 
 `../yate-app-capability-injection`, based on master `919ec4d`)
 
+
+
 | Stage | Commit | Content |
 |---|---|---|
-| Stage 1 | `993c9c3` `ref(editor)` | 7 sites `App[Any]`/`App[object]` → `App[None]` |
+| Stage 1 | `993c9c3` `ref(editor)` | 7 `App[Any]`/`App[object]` → `App[None]` |
 | Stage 2a | `ae2c6ec` `ref(flows)` | DocumentFlows: `spawn` injected, `run_worker` ×2 eliminated |
 | Stage 2b | `7d7b6cf` `ref(flows)` | ShellFlows: `spawn` injected, `run_worker` ×2 eliminated |
-| Stage 2c | `51a5af2` `ref(lsp)` | LspSync: `spawn` + `push_overlay` (reuses `overlays.push`, dedupes `prompt.idle()` pre-clear) |
-| Stage 2c-fix | `98a1128` `test(explorer)` | `test_explorer.py`'s `SimpleNamespace` host gets `_spawn` added (see deviation #1) |
-| Stage 2d | `6b03fca` `ref(completion)` | CompletionFlows: `spawn` + `has_modal_screen` (deletes `_modal` property) |
+| Stage 2c | `51a5af2` `ref(lsp)` | LspSync: `spawn` + `push_overlay` (reuse `overlays.push`, dedupe `prompt.idle()` pre-clear) |
+| Stage 2c-fix | `98a1128` `test(explorer)` | `test_explorer.py`'s `SimpleNamespace` host adds `_spawn` (see deviation #1) |
+| Stage 2d | `6b03fca` `ref(completion)` | CompletionFlows: `spawn` + `has_modal_screen` (remove `_modal` property) |
 | Stage 2e | `2ebcdf4` `ref(window)` | WindowFlows: `spawn` + `explorer_focused` (`run_worker` ×4, `focused` ×2 eliminated) |
 | Stage 2f | `6f6baee` `ref(overlay)` | OverlayFlows: `push_screen` / `pop_screen` / `current_screen` injected |
-| Stage 3 | `de33c2b` `test(architecture)` | 2 guards + negative drill (both confirmed to block, then reverted) |
+| Stage 3 | `de33c2b` `test(architecture)` | 2 guards + negative drill (both confirmed intercepted then restored) |
 | Stage 3-docs | `cb6a43d` `docs(rules)` | rules §4/§6 + overview.md + bilingual CHANGELOG sync |
 
-### 8.2 Measured Gate Numbers (All with `.venv\Scripts\python.exe`, Inside the Worktree)
 
-| Gate | Planned Target | Measured |
+
+### 8.2 Measured gating numbers (all `.venv\Scripts\python.exe`, inside worktree)
+
+
+
+| Gate | Planned target | Measured |
 |---|---|---|
 | `pyright yate/ tests/ tools/` | 0 diagnostics | **0 errors, 0 warnings, 0 informations** (exit 0) |
 | `pytest tests/test_architecture.py -q` | 22 passed | **22 passed** (exit 0) |
 | `pytest tests/ -q` | all green | **all green (exit 0, 1460 cases collected)** |
 | `tools.smoke_test run --fail-only` | all scenarios pass | **89/89 scenarios, 932/932 checks (exit 0, 95.67s)** |
 
-Final-state evidence: `App[Any]` / `App[object]` at **0** sites repo-wide; `self.app` remains only in
 
-`editor.py` (kept by design: 11 lines, 12 references, including the `self.app = app` holding point) and
 
-mentioned in a `keyproto/driver_windows.py` docstring (does not match the AST, harmless to the guard);
+Final-state evidence: `App[Any]` / `App[object]` at **0** sites repo-wide; `self.app` survives only in
 
-the architecture test guards' negative drills were both caught
+`editor.py` (kept by design: 11 lines, 12 references, including the `self.app = app` holder point) and
 
-(`app.py:42` `App[object]`, `shell_flows.py` `self.app` probe).
+mentioned in a `keyproto/driver_windows.py` docstring (AST does not match, does not affect the guard);
 
-### 8.3 Deviation Records (Relative to This Plan)
+both architecture-test guard negative drills were intercepted
 
-1. **`tests/test_explorer.py` also needed syncing** (the plan's §Risk table only registered
+(`app.py:42` `App[object]`, `shell_flows.py` `self.app` probes).
 
-   `test_changelog_view.py` as a test host). After Stage 2c,
 
-   `test_close_documents_under_notifies_lsp_did_close` drove `LspSync.documents_closed` with an unbound method,
 
-   and the host `SimpleNamespace` lacked `_spawn`. Fixed by adding
+### 8.3 Deviation records (relative to this plan)
 
-   `_spawn=app.run_worker` (commit `98a1128`).
 
-2. **All constructor wiring uses keyword arguments**: not explicitly promised by the plan; after a positional/keyword mix
 
-   produced a syntax error during implementation, everything was unified to full keywords (e.g.
+1. **`tests/test_explorer.py` also needs syncing** (the plan's §risk table only registered
+
+   `test_changelog_view.py` as the one test host). After Stage 2c,
+
+   `test_close_documents_under_notifies_lsp_did_close` drives `LspSync.documents_closed` via an unbound method,
+
+   and the host `SimpleNamespace` lacked `_spawn`. Added
+
+   `_spawn=app.run_worker` to fix (commit `98a1128`).
+
+2. **All construction wiring uses keyword arguments**: not explicitly promised by the plan; after a
+
+   positional/keyword mix produced a syntax error during implementation, unified to all-keyword (e.g.
 
    `OverlayFlows(push_screen=..., pop_screen=..., current_screen=..., config=...)`),
 
-   which is error-proof and self-documenting.
+   error-preventing and self-documenting.
 
 3. **OverlayFlows construction moved before LspSync**: `LspSync` needs
 
-   `push_overlay=ed.overlays.push` wired directly, so the original construction order (lsp first) was untenable;
+   `push_overlay=ed.overlays.push` directly wired, and the original construction order (lsp first) did not hold;
 
-   a comment was added in editor.py's construction section noting "Overlays is built before its consumers".
+   added a comment in editor.py's construction block: "Overlays is built before its consumers".
 
-4. **Full CHANGELOG regeneration pulled in historical entries not yet accounted for on master**: `tools.changelog`
+4. **CHANGELOG full regeneration surfaced unbooked historical entries on master**: `tools.changelog`
 
-   generates from full git history, and the last CHANGELOG generation predated commits such as master `919ec4d`,
+   generates fully from git history; CHANGELOG's last generation predated commits such as master `919ec4d`,
 
-   so this is normal tool backfill; Chinese overrides for this round's 9 commits were registered one by one
+   which is normal tool completion; this round's 9 commits' Chinese overrides are registered one by one
 
-   (`tools/changelog/zh_overrides.json`); pre-existing history marked `[缺中文]` is out of scope for this round.
+   (`tools/changelog/zh_overrides.json`), and the pre-existing historical `[缺中文]` is out of scope for this round.
 
-### 8.4 Code Review (2026-09-30, Two Reviewers Cross-Validating)
 
-Two independent reviewers reviewed all changes in parallel (each independently re-ran the gates); unanimous conclusion:
 
-**0 blocker / 0 major**; semantic equivalence checked point by point against master (including lsp_sync's `prompt.idle()`
+### 8.4 Code review (2026-09-30, two reviewers cross-validating)
 
-pre-clear fully preserved via `OverlayFlows.push`, and all `run_worker` ×12 kwargs preserved),
 
-construction order, test hosts, and AST guard positive/negative probes all fine. All 3 minor issues were fixed:
 
-| # | Issue | Fix Commit |
+Two independent reviewers reviewed all changes in parallel (each re-ran the gates independently) and reached a consistent conclusion:
+
+**0 blocker / 0 major**; semantic equivalence was point-by-point compared against master (including lsp_sync's `prompt.idle()`
+
+pre-clear fully preserved via `OverlayFlows.push`, and `run_worker` ×12 kwargs preserved one by one),
+
+construction order, test hosts, and AST guard positive/negative probes all had no issues. All 3 minors fixed:
+
+
+
+| # | Issue | Fix commit |
 |---|---|---|
-| 1 | `WindowFlows.explorer_tree` dead parameter (its original read site was replaced by the `explorer_focused` injection) | `2632a19` `ref(window)` |
-| 2 | App handle guard docstring formatting (§2.3) and scan-surface wording corrected | `f264058` `test(architecture)` |
-| 3 | App annotation guard strengthened: qualified form (`textual.app.App[Any]`) and stringified annotations in three positions (variable/parameter/return value), validated with 9 positive/negative probes | `f264058` `test(architecture)` |
+| 1 | `WindowFlows.explorer_tree` dead parameter (original read point replaced by `explorer_focused` injection) | `2632a19` `ref(window)` |
+| 2 | App-handle guard docstring format (§2.3) and scanning-surface wording corrected | `f264058` `test(architecture)` |
+| 3 | App-annotation guard strengthened: qualified form (`textual.app.App[Any]`) and three positions of stringified annotations (variable/param/return), verified with 9 positive/negative probes | `f264058` `test(architecture)` |
 
-Re-testing after fixes: pyright 0 diagnostics, architecture tests 22 passed, full pytest exit 0.
+
+
+After fixes, re-test: pyright 0 diagnostics, architecture tests 22 passed, full pytest exit 0.

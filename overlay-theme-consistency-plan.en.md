@@ -1,30 +1,19 @@
 # Overlay Theme Consistency — Implementation Plan
 
-> **Implementation status (verified 2026-09-22): ✅ Implemented.**
+
+
+> **Implementation status**: ✅ Implemented — 2026-10-05 full verification: the document description is consistent with the code artifacts.
 >
-> - `yate/editor_view/theme.py` already has `TEXTUAL_THEME_PREFIX` /
->   `textual_theme_name()` / `validate_theme()` / `to_textual_theme()`;
->   `register_theme()` validates first (invalid colors raise `ValueError`,
->   converted by the loader into `config.errors` entries).
-> - `yate/app.py`: at construction time bridges `THEMES` into `yate-<name>`
->   Textual themes, selects the current yate theme at startup, lazily
->   registers on demand in `YateApp.set_theme()`, and implements
->   `get_theme_variable_defaults()` providing `doc-hit-background` /
->   `doc-hit-current-background`.
-> - The module-level `show_doc(app, *, kind, lang, title)` in
->   `yate/app_features/docs.py` only pushes the screen and **no longer
->   switches/restores** themes (the module comment says "no theme state to
->   touch anymore"); `_prev_doc_theme` / `_prev_manual_theme` no longer
->   exist in `app.py`; the `.doc-hit` / `.doc-hit-current` rules in
->   `manual.py` now use the two `$doc-hit-*` variables.
->   (`MarkdownDocScreen(app, kind=..., lang=..., title=...)` still receives
->   `app`, used for pushing screens and resource loading; it no longer holds
->   theme state.)
-> - Tests: `tests/test_theme_palettes.py` covers field-level mapping and
->   strict validation for each built-in theme; `tests/test_changelog_view.py`
->   has been changed to "push the screen but not change the theme".
+> - `yate/editor_view/theme.py` already has `TEXTUAL_THEME_PREFIX` / `textual_theme_name()` / `validate_theme()` / `to_textual_theme()`; `register_theme()` validates first (illegal colors raise `ValueError`, converted by the loader into `config.errors` entries).
+> - `yate/app.py`: at construction bridges `THEMES` into `yate-<name>` Textual themes, selects the current yate theme at startup, lazily registers on demand in `YateApp.set_theme()`, and implements `get_theme_variable_defaults()` to provide `doc-hit-background` / `doc-hit-current-background`.
+> - The module-level `show_doc(app, *, kind, lang, title)` in `yate/app_features/docs.py` only pushes the screen and **no longer switches/restores** the theme (the module comment states "no theme state to touch anymore"); `_prev_doc_theme` / `_prev_manual_theme` no longer exist in `app.py`; the `.doc-hit` / `.doc-hit-current` in `manual.py` now use the two `$doc-hit-*` variables. (`MarkdownDocScreen(app, kind=..., lang=..., title=...)` still receives `app` for screen pushing and resource loading, but no longer holds theme state.)
+> - Tests: `tests/test_theme_palettes.py` covers field-level mapping and strict validation for each built-in theme; `tests/test_changelog_view.py` has been changed to "push screen without changing theme".
+
+
 
 ## Goal
+
+
 
 Make every modal/prompt screen (F1 help, F8 manual, changelog, command/file
 palette, shell/diagnostics output) use **the same color theme as the running
@@ -32,18 +21,26 @@ yate theme**, and remove the temporary global theme switch + save/restore
 machinery (`app.theme = "catppuccin-mocha"` / `_prev_doc_theme`) used today by
 the manual/changelog viewer.
 
+
+
 ## Repository Research
 
+
+
 ### Two parallel theme systems
+
+
 
 1. **yate's own palette** — the frozen `Theme` dataclass in
    `yate/editor_view/theme.py` (mocha/frappe/macchiato/latte/onedark/onelight/
    gruvbox-dark/gruvbox-light + user-registered themes in the global
    `THEMES`). All editor chrome and the Rich `Text` bodies of the help/output
    overlays read it through `theme.active()`.
+
 2. **Textual design tokens** (`$primary`, `$surface`, `$text-muted`,
    `$background`, `$panel`, `$text`, …) drive the frame chrome of every
    overlay:
+
    - `yate/editor_view/modals.py` (HelpScreen / OutputScreen) — border
      `$primary`, bg `$surface`, hint `$text-muted`
    - `yate/editor_view/manual.py` (MarkdownDocScreen) — same tokens plus the
@@ -53,13 +50,19 @@ the manual/changelog viewer.
    - `yate/editor_view/commandline.py`, `yate/editor_view/explorer.py`,
      `yate/editor_view/panes.py` also consume tokens in the main UI.
 
+
+
 Textual's tokens are **app-global**, generated from the active
 `textual.theme.Theme` via `ColorSystem.generate()` (verified in the installed
 Textual 8.2.8: `.venv/Lib/site-packages/textual/app.py` `get_css_variables`,
 L1418-L1436; tokens cannot be scoped per selector — `$var: value` are
 stylesheet-global, so per-screen scoping is not an option).
 
+
+
 ### Why the screens look different today
+
+
 
 - The app normally runs Textual's default `textual-dark` theme → tokens
   resolve to its blue (`#0178D4`) primary — the blue help frame.
@@ -70,7 +73,11 @@ stylesheet-global, so per-screen scoping is not an option).
   yate when yate itself runs Mocha; under onedark/gruvbox/custom themes it is
   still forced Catppuccin, and every other overlay stays `textual-dark` blue.
 
+
+
 ### Chosen approach
+
+
 
 **Bridge yate palettes into Textual themes and keep the app permanently on a
 yate-derived Textual theme.** Register one Textual theme per yate theme
@@ -80,6 +87,8 @@ set the app's initial Textual theme from the yate theme chosen at startup,
 and switch it inside the existing `YateApp.set_theme()` (`:theme` command).
 Because the tokens then equal yate's palette app-wide at all times:
 
+
+
 - all overlays match yate with **zero** save/restore state and **zero**
   per-screen theme switching;
 - opening a doc never changes/restores anything (first frame is already
@@ -87,8 +96,12 @@ Because the tokens then equal yate's palette app-wide at all times:
 - the Markdown widget (headings, code fences, tables, links) follows yate;
 - palette, inputs, explorer/pane keylines and scrollbars follow yate too.
 
+
+
 Token mapping (yate `Theme` → Textual `Theme`), based on how
 `ColorSystem.generate()` consumes fields:
+
+
 
 | Textual field | yate field | Notes |
 |---|---|---|
@@ -104,8 +117,12 @@ Token mapping (yate `Theme` → Textual `Theme`), based on how
 | `panel` | `panel` | markdown code/tables |
 | `dark` | `dark` | |
 
+
+
 Extra theme `variables` (these override generated defaults in
 `get_css_variables`):
+
+
 
 - `text` = `fg`, `text-muted` = `fg_muted`, `foreground-muted` = `fg_dim`
   (exact yate muted colors instead of auto alphas);
@@ -115,12 +132,18 @@ Extra theme `variables` (these override generated defaults in
   `#f9e2af66`, ~12%/40% alpha), so manual/changelog search highlights follow
   the active yate theme.
 
+
+
 Custom variable references must exist at CSS parse time; the app will provide
 the two doc-hit defaults via the `get_theme_variable_defaults()` hook
 (built-in extension point, app.py L1399-L1416), derived from the active yate
 theme.
 
+
+
 ### Strict validation for custom themes
+
+
 
 Custom themes are arbitrary user Python registered through the injected
 `register_theme()` (yaterc / `theme_dirs` / `--theme-dir`). The bridge must
@@ -129,10 +152,14 @@ hard: `ColorSystem.generate()` parses colors when the CSS is refreshed, so an
 invalid hex on a registered-but-active theme would crash the whole app, and an
 invalid inactive theme would break token generation for every overlay.
 
+
+
 Rules enforced by a new `validate_theme(t: Theme) -> list[str]` helper in
 `yate/editor_view/theme.py` (returns human-readable problems, empty when
 valid), checked with `textual.color.Color.parse` (already a transitive
 dependency via Textual):
+
+
 
 1. `name` is a non-empty `str`.
 2. `dark` is a `bool`.
@@ -145,7 +172,11 @@ dependency via Textual):
 4. The two generated doc-hit variables validate as `<hex> <percent>`: the hex
    base parses and the percentage is in `0-100`.
 
+
+
 Enforcement points:
+
+
 
 - `register_theme()` calls the helper and **raises `ValueError`** listing
   every problem. This is safe for the loader: `load_theme_file()`
@@ -163,6 +194,8 @@ Enforcement points:
   `mocha` bridge instead of leaving `app.theme` on an unregistered name
   (the reactive validator would raise `InvalidThemeError`).
 
+
+
 Exactness check of the mapping itself: a test iterates **every** built-in
 yate theme and asserts the generated Textual theme carries the exact yate
 hex values field by field (`primary == accent2`, `secondary == accent`,
@@ -173,7 +206,11 @@ hex values field by field (`primary == accent2`, `secondary == accent`,
 that `dark` matches, and that `to_color_system().generate()` succeeds with
 no exceptions — guaranteeing the mapped colors are acceptable to Textual.
 
+
+
 ## Files and Modules
+
+
 
 - `yate/editor_view/theme.py` — add the bridge (mapping + naming helper) and
   strict theme validation; make `register_theme()` reject invalid colors.
@@ -187,11 +224,17 @@ no exceptions — guaranteeing the mapped colors are acceptable to Textual.
 - `tests/test_changelog_view.py` — update the fake-app wiring tests for the
   no-switch behavior.
 
+
+
 No CSS/token changes in `modals.py`, `palette.py`, `commandline.py`,
 `explorer.py`, `panes.py` — they already consume tokens and will follow
 automatically.
 
+
+
 ## Implementation Steps
+
+
 
 1. **Validation + bridge in `yate/editor_view/theme.py`**
    - Import `from textual.color import Color` and
@@ -212,6 +255,7 @@ automatically.
      mapping table and `variables` map above (hex strings are plain
      `#rrggbb` on yate fields; alpha-suffixed values use Textual's
      `" 12%"` syntax).
+
 2. **App wiring in `yate/app.py`**
    - In `__init__`, right after the existing `theme.set_theme(...)`
      try/except (L163-L167) and after `YateConfig` has registered custom
@@ -235,17 +279,20 @@ automatically.
      message. Unknown names still take the existing KeyError branch.
    - Add `get_theme_variable_defaults()` returning the two doc-hit variables
      from `theme.active()` so the manual CSS parses under any Textual theme.
+
 3. **Simplify `yate/app_features/docs.py`**
    - `show_doc()` keeps only the mounted / not-already-on-doc-screen guard
      and the `app._push_overlay(MarkdownDocScreen(...))` call — no callback,
      no theme mutation. Delete `_restore_theme()`; update the module
      docstring (the `_prev_doc_theme` contract is gone).
+
 4. **Manual screen in `yate/editor_view/manual.py`**
    - `.doc-hit { background: $doc-hit-background; }` and
      `.doc-hit-current { background: $doc-hit-current-background; }`
      (keep `text-style: bold`).
    - Update the module docstring (L4-L7) and the CSS comment (L213-L214)
      that claim the viewer is always Catppuccin Mocha.
+
 5. **Tests**
    - `tests/test_app_textual.py`, `test_f8_opens_manual_and_esc_closes`
      (L1239-L1249): while open assert `app.theme == "yate-mocha"`; after
@@ -286,7 +333,11 @@ automatically.
        `yate-<name>` bridge whose overlay border resolves to its
        `accent2` hex.
 
+
+
 ## Dependencies and Considerations
+
+
 
 - Textual 8.2.8 is already the project dependency; `register_theme`, the
   `theme` reactive and `get_theme_variable_defaults` are public API.
@@ -306,7 +357,11 @@ automatically.
 - The Textual theme-palette command palette remains disabled
   (`ENABLE_COMMAND_PALETTE = False`); yate's `:theme` is the only switcher.
 
+
+
 ## Validation
+
+
 
 1. Targeted:
    `python -m pytest tests/test_app_textual.py tests/test_changelog_view.py tests/test_theme_palettes.py tests/test_config.py -q`
@@ -318,7 +373,11 @@ automatically.
    `:!ls` output — frame/bg/headings/scrollbars match the editor; run
    `:set theme=<other>` from the editor and reopen each overlay.
 
+
+
 ## Risks
+
+
 
 - **Global look-and-feel shift in the main UI** — mitigated by explicit
   yate-colored styling on all primary chrome; full-suite + multi-theme

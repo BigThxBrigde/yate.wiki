@@ -1,96 +1,103 @@
-# remove-inline-default-css plan-c: Resource Guard Tests (wave-2)
+# remove-inline-default-css plan-c: Resource Guarding Tests (wave-2)
 
 
-> See [overview.md](overview.md) for the master plan. Exclusive file list: `tests/test_app_css.py`.
 
-> Depends on plan-a (cache cases) and plan-b (AST scan requires `yate/**` to have zero inline CSS),
+> **Implementation status**: ✅ Implemented — 2026-10-05 full review: documentation self-report matches code artifacts.
 
-> hence executed serially in wave-2.
+> Depends on plan-a (cached cases) and plan-b (AST scan requiring `yate/**` to have zero inline CSS),
 
-
-## I. Goals
+> so it executes serially in wave-2.
 
 
-Solidify the issue's conventions into a regression-prevention guard: any widget class under `yate/` must have a `DEFAULT_CSS` that
 
-can only be `load_tcss("<name>.tcss")`; inline string literals are permanently forbidden;
+## 1. Goal
+
+
+
+Solidify the issue convention into a regression-prevention guard: any widget class under `yate/` may only have its `DEFAULT_CSS` set to `load_tcss("<name>.tcss")`; inline string literals are permanently forbidden;
 
 while also preserving the loader's caching and fail-fast contract.
 
 
-## II. Specific Changes
+
+## 2. Specific Changes
 
 
-Extend `tests/test_app_css.py` (the existing 2 app.tcss cases are retained), update the module docstring
 
-to "guard the resource-based loading of all Textual stylesheets", and add 4 new cases:
+Extend `tests/test_app_css.py` (the existing 2 app.tcss cases are retained), update the module docstring to "guard the resource-based loading of all Textual stylesheets", and add 4 new cases:
+
 
 
 ### 1. `test_widget_default_css_comes_from_load_tcss`
 
 
-- **Verification point**: Issue IKJHPH point 1 (zero inline CSS in py).
 
-- **Prerequisite**: No fixture needed; AST-parse all `*.py` under `yate/`
+- **Verification point**: issue IKJHPH point 1 (zero inline CSS in py).
+
+- **Prerequisite**: no fixture needed; AST-parse all `*.py` under `yate/`
 
   (implementation follows the traversal pattern in `tests/test_architecture.py`).
 
-- **Action**: Traverse each `ast.ClassDef`'s `DEFAULT_CSS` assignment node and assert:
+- **Action**: traverse each `ast.ClassDef`'s `DEFAULT_CSS` assignment node and assert:
 
-  the value is an `ast.Call`, the called name is `load_tcss`, with exactly one `str` constant argument;
+  the value is an `ast.Call`, the callee name is `load_tcss`, with exactly one `str` constant argument;
 
-  and the file `yate/resources/<arg>` pointed to by that argument actually exists
+  and that the `yate/resources/<arg>` file referenced by that argument actually exists
 
-  (statically catch misspelled resource names, without waiting for a runtime fail-fast).
+  (statically catch misspelled resource names, without waiting for runtime fail-fast).
 
 - **Assertion failure message**: include `file:line` and the violation shape.
+
 
 
 ### 2. `test_bundled_tcss_resources_are_nonempty`
 
 
-- **Verification point**: Issue point 2 (styles unified in the resource directory and genuinely valid).
+
+- **Verification point**: issue point 2 (styles unified in the resource directory and genuinely valid).
 
 - **Action**: `importlib.resources.files("yate.resources")` glob `*.tcss`,
 
-  `read_text` for each, assert non-blank and contains `{` (at least one rule).
+  `read_text` each one, assert it is non-blank and contains `{` (at least one rule).
 
-- **Boundary**: If a tcss is emptied/deleted, this case alarms before any UI smoke test.
+- **Boundary**: if some tcss is emptied/deleted, this case alerts before the UI smoke test.
+
 
 
 ### 3. `test_load_tcss_returns_cached_string`
 
 
-- **Verification point**: Issue point 3 (loaded only once, in-memory consumption) — the `lru_cache` from plan-a.
 
-- **Action/Assertion**: `a = load_tcss("app.tcss"); b = load_tcss("app.tcss");
+- **Verification point**: issue point 3 (loaded only once, consumed in memory) — the `lru_cache` from plan-a.
 
-  assert a is b` (lru_cache hit returns the same object; `str` is immutable, so identity assertion is safe).
+- **Action/assertion**: `a = load_tcss("app.tcss"); b = load_tcss("app.tcss");
+
+  assert a is b` (lru_cache hit returns the same object; `str` is immutable, identity assertion is safe).
+
 
 
 ### 4. `test_load_tcss_missing_resource_raises_runtime_error`
 
 
-- **Verification point**: `load_tcss`'s fail-fast contract (`yate/paths.py:66-72`) does not regress after caching is introduced
 
-  (exceptions are not cached in lru_cache, every miss raises).
+- **Verification point**: `load_tcss`'s fail-fast contract (`yate/paths.py:66-72`) does not regress after caching is introduced (exception is not cached by lru_cache, thrown on every miss).
 
-- **Action/Assertion**: `pytest.raises(RuntimeError, match="could not be read")`
-
-  wrapping `load_tcss("no-such-stylesheet.tcss")`.
+- **Action/assertion**: wrap `load_tcss("no-such-stylesheet.tcss")` with `pytest.raises(RuntimeError, match="could not be read")`.
 
 
-## III. Negative Drill (Repository Guard Convention)
+
+## 3. Negative Drill (Repository Guard Convention)
 
 
-Temporarily change any component's (e.g. `yate/editor_view/statusbar.py`) `DEFAULT_CSS` back to
 
-a string literal → running case 1 must fail (exit non-zero) → revert → rerun all green.
+Temporarily change any component's (e.g. `yate/editor_view/statusbar.py`) `DEFAULT_CSS` back to a string literal → running case 1 must fail (non-zero exit) → revert → rerun all green.
 
-Write the drill result (command and exit code) back into §V of this document.
+Write the drill result (command and exit code) back into §5 of this document.
 
 
-## IV. Acceptance Commands (run at worktree root)
+
+## 4. Acceptance Commands (run at worktree root)
+
 
 
 ```powershell
@@ -104,18 +111,21 @@ Write the drill result (command and exit code) back into §V of this document.
 ```
 
 
-Pass criteria: pyright zero diagnostics; all three pytest segments exit 0 (guard cases + moved-content equivalence
 
-regression + architecture guard with no unexpected coupling).
-
-
-## V. Execution Result Backfill
+Pass criteria: pyright zero diagnostics; all three pytest segments exit 0 (guard cases + moved-content equivalence regression + architecture guard without unexpected coupling).
 
 
-(To be filled after execution: negative drill command output summary, exit code, full gate numbers.)
+
+## 5. Execution Result Writeback
 
 
-## VI. Commit
+
+(to be filled after execution: negative drill command output summary, exit code, full gate numbers.)
+
+
+
+## 6. Commit
+
 
 
 `test(css): guard that widget default css is loaded from bundled tcss`

@@ -1,38 +1,38 @@
 # diff-tool-diffview-plan-b（wave-2：L2 DiffScreen / DiffPane）
 
-主计划：[../diff-tool-plan.md](../diff-tool-plan.md) · 总纲：[overview.md](overview.md)
+> **Implementation status**: ✅ Implemented — verified in full on 2026-10-05: documented claims are consistent with code artifacts.
 
-前置：wave-1（plan-a）全部验收通过——本计划 import `yate.editor_core.diff` 的数据类型。
+Prerequisite: wave-1 (plan-a) fully accepted — this plan imports data types from `yate.editor_core.diff`.
 
-## 输入
+## Input
 
-- 设计决策 D2/D3/D4/D5/D6（形态、导航、复制、3way、保存守卫）。
+- Design decisions D2/D3/D4/D5/D6 (shape, navigation, copy, 3way, save guard).
 
-- 事实 F3（`_OverlayScreen` 模式：esc/q 基类）、F5（EditorView 的主题自持/滚动条注入/on_key stop 模式，editor_view/editor.py:252-311）、F8（alt 弦记法）。
+- Facts F3 (`_OverlayScreen` pattern: esc/q base class), F5 (EditorView's self-held theme / scrollbar injection / on_key stop pattern, editor_view/editor.py:252-311), F8 (alt chord notation).
 
-- `DiffScreen` is a **standalone ModalScreen**, not inheriting from `_OverlayScreen` (the latter binds the overlay body/hint form; this screen reuses its keyboard spirit but differs structurally), directly inheriting `ModalScreen[None]`.
+- `DiffScreen` is a **standalone ModalScreen**, not inheriting from `_OverlayScreen` (the latter binds overlay body/hint shape; this screen reuses its key-binding spirit but differs in structure), directly inheriting `ModalScreen[None]`.
 
-## 独占文件清单
+## Exclusive file list
 
-| 文件 | 动作 |
+| File | Action |
 |---|---|
-| `yate/editor_view/diffview.py` | 新增 |
-| `yate/resources/diff-view.tcss` | 新增 |
-| `tests/test_diffview.py` | 新增 |
+| `yate/editor_view/diffview.py` | Added |
+| `yate/resources/diff-view.tcss` | Added |
+| `tests/test_diffview.py` | Added |
 
-## 具体修改
+## Specific changes
 
-### `yate/editor_view/diffview.py`（新增，~400 行）
+### `yate/editor_view/diffview.py` (added, ~400 lines)
 
-依赖：`rich.segment/rich.style`、`textual.*`（ScrollView/ModalScreen/Strip 等）、
-`yate.editor_core.buffer`（TextBuffer/Pos）、`yate.editor_core.document.Document`、
-`yate.editor_core.diff`（plan-a 全部公共符号）、`yate.keymaps.registry.KeymapSet`、
-`yate.paths.load_tcss`、`yate.editor_view.theme`、`yate.editor_view.scrollbars.apply_slim_scrollbars`、
-`yate.logs.tracing`（模块级 `log = tracing.get_logger(__name__)`，惰性 %，R12）。
+Dependencies: `rich.segment/rich.style`, `textual.*` (ScrollView/ModalScreen/Strip, etc.),
+`yate.editor_core.buffer` (TextBuffer/Pos), `yate.editor_core.document.Document`,
+`yate.editor_core.diff` (all public symbols of plan-a), `yate.keymaps.registry.KeymapSet`,
+`yate.paths.load_tcss`, `yate.editor_view.theme`, `yate.editor_view.scrollbars.apply_slim_scrollbars`,
+`yate.logs.tracing` (module-level `log = tracing.get_logger(__name__)`, lazy %, R12).
 
-**禁止** import `yate.editor` / `yate.app`（R3）；不新建 Protocol（R2）；无 TYPE_CHECKING（R6）。
+**Forbidden** to import `yate.editor` / `yate.app` (R3); no new Protocol (R2); no TYPE_CHECKING (R6).
 
-#### 数据记录（frozen dataclass，非协议）
+#### Data record (frozen dataclass, not protocol)
 
 ```python
 
@@ -50,70 +50,70 @@ class PaneDiffState:
 
 ```
 
-#### `class DiffPane(ScrollView)`（单栏渲染器）
+#### `class DiffPane(ScrollView)` (single-pane renderer)
 
-- `can_focus = True`；构造参数：`doc: Document`、`role: str`（"base"/"left"/"right"/"local"/"remote"）、`title: str`、`read_only: bool`，`**kwargs` 透传（id 由 screen 赋）。
+- `can_focus = True`; constructor params: `doc: Document`, `role: str` ("base"/"left"/"right"/"local"/"remote"), `title: str`, `read_only: bool`, `**kwargs` passed through (id assigned by screen).
 
-- 自持主题（R13，照抄 F5 模式）：`on_mount` → `apply_slim_scrollbars(self)`（实例注入，禁类级 patch）+ `self._apply_theme()` + `self._theme_unsubscribe = theme.subscribe(self._apply_theme)`；`on_unmount` 退订。`_apply_theme` 只改自身 `styles.background/scrollbar_*`。
+- Self-held theme (R13, copying F5 pattern): `on_mount` → `apply_slim_scrollbars(self)` (instance injection, no class-level patch) + `self._apply_theme()` + `self._theme_unsubscribe = theme.subscribe(self._apply_theme)`; `on_unmount` unsubscribes. `_apply_theme` only changes own `styles.background/scrollbar_*`.
 
-- 渲染：`@override render_line(y)`——gutter（行号 + `+`/`-`/`!` 徽标）+ 正文；按 `PaneDiffState.line_states[y]` 选主题色背景（新增=green 底/删=red 底/改=yellow 底/冲突=red 加亮、same=无底）；`inline[y]` 区间内字符加 `Style(background=...)` 加深；当前 hunk 行加边框色。字体展开复用 `theme.expand_char` / `theme.char_to_cell`。
+- Rendering: `@override render_line(y)` — gutter (line number + `+`/`-`/`!` badge) + body; select theme-color background by `PaneDiffState.line_states[y]` (added = green bg / removed = red bg / changed = yellow bg / conflict = highlighted red, same = no bg); characters within `inline[y]` ranges get deepened with `Style(background=...)`; current hunk lines get border color. Font expansion reuses `theme.expand_char` / `theme.char_to_cell`.
 
-- `set_state(state: PaneDiffState)`：整体替换渲染状态 + `refresh()`。
+- `set_state(state: PaneDiffState)`: replace rendering state wholesale + `refresh()`.
 
-- 键盘（R10 的落实点）：
+- Keyboard (the enforcement point of R10):
 
-  - **nav 模式**：不定义 `on_key` 消费——方向键交给 ScrollView 默认滚动，其余键冒泡到 screen BINDINGS（一次派发：冒泡目标只有 screen，modal 期间 `Editor.handle_key` 直返 False，F4）。
+  - **nav mode**: do not define `on_key` to consume — arrow keys go to ScrollView default scrolling, other keys bubble up to screen BINDINGS (single dispatch: the only bubble target is the screen; during modal, `Editor.handle_key` directly returns False, F4).
 
-  - **edit 模式**（screen 置 `pane.editing = True` 后）：`on_key` 先查模块级键表命中则执行并 `event.stop()` + `event.prevent_default()`；**未命中（含未识别组合键）必须 fall-through 不 stop**（自检清单：历史缺陷"补全弹窗吞全部按键"的反面教材）；esc 退出编辑模式并 stop。
+  - **edit mode** (after screen sets `pane.editing = True`): `on_key` first checks the module-level key table; on hit, executes and `event.stop()` + `event.prevent_default()`; **on miss (including unrecognized key combinations) must fall-through without stop** (self-check list: the historical defect "completion popup swallowing all key presses" is the negative example to avoid); esc exits edit mode and stops.
 
-- 编辑键表（模块级函数表，能函数不造类）：`_vsc_edit_keys()` 与 `_vim_edit_keys()` 各返回 `dict[str, Callable[[DiffPane], None]]`：
+- Edit key table (module-level function table; prefer functions over classes): `_vsc_edit_keys()` and `_vim_edit_keys()` each return `dict[str, Callable[[DiffPane], None]]`:
 
-  - vsc：`up/down/left/right/home/end/backspace/delete/enter` → `buffer.move_*`/`delete_backward`/`delete_forward`/`insert_newline`；单字符打印键 → `buffer.insert_text(ch)`；`ctrl+z` → `buffer.undo()`。
+  - vsc: `up/down/left/right/home/end/backspace/delete/enter` → `buffer.move_*`/`delete_backward`/`delete_forward`/`insert_newline`; single printable char keys → `buffer.insert_text(ch)`; `ctrl+z` → `buffer.undo()`.
 
-  - vim：normal 子表 `h j k l 0 $ x i a o dd`（`i/a` 切 insert 子模式、`o` 下一行插入、`dd` 用 `delete_lines`）；insert 子表 = 可打印/enter/backspace + `escape` 回 normal。子模式状态存 pane 实例属性。
+  - vim: normal sub-table `h j k l 0 $ x i a o dd` (`i/a` switch to insert sub-mode, `o` inserts on next line, `dd` uses `delete_lines`); insert sub-table = printable/enter/backspace + `escape` back to normal. Sub-mode state stored in pane instance attribute.
 
-  - 键表选择：`"vim" if keymaps.name == "vim" else "vsc"`（screen 在进入编辑模式时决定，运行中切 keymap 不热切换——页头提示当前生效键表）。
+  - Key table selection: `"vim" if keymaps.name == "vim" else "vsc"` (decided by screen when entering edit mode; runtime keymap switching is not hot-swapped — the page header shows the currently active key table).
 
 #### `class DiffScreen(ModalScreen[None])`
 
-- 构造参数：`docs: list[Document]`（2 或 3 个）、`mode: Literal["2way", "3way"]`、`keymaps: KeymapSet`、`labels: list[str]`。
+- Constructor params: `docs: list[Document]` (2 or 3), `mode: Literal["2way", "3way"]`, `keymaps: KeymapSet`, `labels: list[str]`.
 
-- `DEFAULT_CSS = load_tcss("diff-view.tcss")`（R9：screen 自有资源；内部 id `#diff-header` / `#diff-body` / `#diff-hint` 为 screen 局部 id，先例 `#overlay`，**不改 app.tcss**）。
+- `DEFAULT_CSS = load_tcss("diff-view.tcss")` (R9: screen's own resource; internal ids `#diff-header` / `#diff-body` / `#diff-hint` are screen-local ids, precedent `#overlay`, **do not modify app.tcss**).
 
-- `compose()`：`Vertical(#diff-screen)` = `Static(#diff-header)`（路径 + 角色 + modified 徽标 + 键提示）+ `Horizontal(#diff-body)`（2-3 个 `DiffPane`，id `#diff-pane-0..2`）+ `Static(#diff-hint)`。
+- `compose()`: `Vertical(#diff-screen)` = `Static(#diff-header)` (path + role + modified badge + key hint) + `Horizontal(#diff-body)` (2-3 `DiffPane`s, ids `#diff-pane-0..2`) + `Static(#diff-hint)`.
 
-- 状态：`self._current: int`（当前差异索引，-1 = 无）、`self._regions: list[...]`（2way 存 `DiffHunk`、3way 存 `MergeRegion`）、`self._dirty: bool`（未保存关闭守卫）、`self._editing: bool`。
+- State: `self._current: int` (current diff index, -1 = none), `self._regions: list[...]` (2way stores `DiffHunk`, 3way stores `MergeRegion`), `self._dirty: bool` (unsaved-close guard), `self._editing: bool`.
 
-- `_recompute()`：读各侧 `doc.buffer.lines` → `diff_lines` / `diff3_regions` → 派生各 `PaneDiffState` → `pane.set_state` → `_update_header()`。单侧 > `_MAX_LINES = 20000` 行在构造前由调用方拒绝（本模块导出常量供 plan-c 校验），屏内不做二次防御。
+- `_recompute()`: read each side's `doc.buffer.lines` → `diff_lines` / `diff3_regions` → derive each `PaneDiffState` → `pane.set_state` → `_update_header()`. A single side with > `_MAX_LINES = 20000` lines is rejected by the caller before construction (this module exports a constant for plan-c to validate); no secondary defense inside the screen.
 
-- BINDINGS（screen 级，非 priority——焦点 pane 未消费时才轮到）：
+- BINDINGS (screen-level, non-priority — only invoked when the focused pane does not consume):
 
-| 键 | action | 行为 |
+| Key | action | Behavior |
 |---|---|---|
-| `alt+up` / `ctrl+up` | `diff_prev` | `_current` 步进 -1（clamp 0，底部提示"no previous change"），各 pane `scroll_to(y=锚点行)`，重发 state（current_rows 变化） |
-| `alt+down` / `ctrl+down` | `diff_next` | 步进 +1（clamp 末尾） |
-| `alt+right` | `copy_right` | 2way：左→右；3way：local→remote。调 `hunk_replacement` → 目标侧 `buffer.replace_range(...)`（undo 免费）→ `_recompute()`；目标 `read_only` → `BufferReadOnlyError` 捕获 → hint "side is read-only" |
-| `alt+left` | `copy_left` | 对称（右→左 / remote→local） |
-| `tab` / `shift+tab` | `focus_next` / `focus_prev` | 焦点在 pane 间轮转 |
-| `ctrl+1/2/3` | `focus_pane` | 3way 直达 base/local/remote（2way 仅 1/2） |
-| `enter` / `e` | `toggle_edit` | 进入/退出焦点 pane 编辑模式（页头显示 `EDIT` 与生效键表名） |
-| `ctrl+s` | `save_pane` | 焦点侧 `doc.save()`；成功清该侧 modified、hint "saved"；`read_only` 或 IO 错误 → hint 报错不抛 |
-| `ctrl+z` | `undo_pane` | 焦点侧 `buffer.undo()` → `_recompute()`（编辑模式外也可用） |
-| `escape` / `q` | `dismiss_guarded` | 有未保存改动（任一侧 `doc.modified`）且非第二次 → 只置 hint "unsaved changes — press esc again to close"；二次（`self._confirm_close` 标志，任何编辑/复制重置）→ `self.app.pop_screen()` |
+| `alt+up` / `ctrl+up` | `diff_prev` | `_current` steps -1 (clamp 0, bottom hint "no previous change"), each pane `scroll_to(y=anchor row)`, re-issue state (current_rows changed) |
+| `alt+down` / `ctrl+down` | `diff_next` | step +1 (clamp to end) |
+| `alt+right` | `copy_right` | 2way: left→right; 3way: local→remote. Call `hunk_replacement` → target side `buffer.replace_range(...)` (free undo) → `_recompute()`; target `read_only` → catch `BufferReadOnlyError` → hint "side is read-only" |
+| `alt+left` | `copy_left` | symmetric (right→left / remote→local) |
+| `tab` / `shift+tab` | `focus_next` / `focus_prev` | rotate focus among panes |
+| `ctrl+1/2/3` | `focus_pane` | 3way direct to base/local/remote (2way only 1/2) |
+| `enter` / `e` | `toggle_edit` | enter/exit focused pane edit mode (header shows `EDIT` and active key table name) |
+| `ctrl+s` | `save_pane` | focused side `doc.save()`; on success clear that side's modified, hint "saved"; `read_only` or IO error → hint error without raising |
+| `ctrl+z` | `undo_pane` | focused side `buffer.undo()` → `_recompute()` (usable outside edit mode too) |
+| `escape` / `q` | `dismiss_guarded` | has unsaved changes (any side `doc.modified`) and not second time → only set hint "unsaved changes — press esc again to close"; second time (`self._confirm_close` flag, reset by any edit/copy) → `self.app.pop_screen()` |
 
-- 布局细节：nav 模式下 `alt+up/down` 与 pane 内 ScrollView 默认滚动不冲突（alt 弦非 ScrollView 消费键）；普通 `up/down` 滚动仅本侧（非目标 D3：自由滚动持续对齐不做，导航跳转用 `align` 对齐）。
+- Layout detail: in nav mode `alt+up/down` does not conflict with pane-internal ScrollView default scrolling (alt chord is not a ScrollView-consumed key); plain `up/down` scrolling is per-side only (not targeting D3: free-scroll persistent alignment is not done, navigation jumps use `align` alignment).
 
-### `yate/resources/diff-view.tcss`（新增）
+### `yate/resources/diff-view.tcss` (added)
 
-- `#diff-screen` 填满、`#diff-body { height: 1fr; }` 各 pane `width: 1fr` + 分隔边框、`#diff-header/#diff-hint` 单行 dock；颜色值一律引用 Textual 主题变量（`$background`/`$panel`/`$border` 等）——精确着色由 DiffPane 代码走 `yate.editor_view.theme` 调色板，tcss 只管布局骨架。
+- `#diff-screen` fills, `#diff-body { height: 1fr; }` each pane `width: 1fr` + divider border, `#diff-header/#diff-hint` single-line dock; color values uniformly reference Textual theme variables (`$background`/`$panel`/`$border`, etc.) — precise coloring is done by DiffPane code via `yate.editor_view.theme` palette; tcss only manages the layout skeleton.
 
-### 不修改的文件
+### Unmodified files
 
-`app.tcss`（R9 论证见上）、`editor_view/__init__.py`（保持惰性）、`overlays.py`/`commands.py`（plan-c 范围）。
+`app.tcss` (R9 rationale above), `editor_view/__init__.py` (keep lazy), `overlays.py`/`commands.py` (plan-c scope).
 
-## 新增测试（`tests/test_diffview.py`）
+## New tests (`tests/test_diffview.py`)
 
-harness：仓库既有模式 = `textual pilot`（参照 `tests/test_app_textual.py` / textual-pilot-smoke 技能的临时脚本形态）。测试内建最小宿主：
+harness: existing repo pattern = `textual pilot` (refer to `tests/test_app_textual.py` / textual-pilot-smoke skill's temporary-script form). Tests build a minimal in-repo host:
 
 ```python
 
@@ -127,23 +127,23 @@ class _Host(App[None]):
 
 ```
 
-fixture `make_docs(tmp_path, contents)`：为每份内容落盘临时文件 → `Document.open`。keymap 用 `KeymapSet({"vsc": VscKeymap(), "vim": VimKeymap()}, "vsc")`。
+fixture `make_docs(tmp_path, contents)`: writes each content to a temp file → `Document.open`. keymap uses `KeymapSet({"vsc": VscKeymap(), "vim": VimKeymap()}, "vsc")`.
 
-| 用例 | arrange / act | assert |
+| Case | arrange / act | assert |
 |---|---|---|
-| `test_diff_screen_two_way_composes_two_panes` | 两个差异文件 push 屏 | `app.screen` 为 `DiffScreen`；`len(screen.query(DiffPane)) == 2`；`screen._regions` 长度 == 行级差异数（构造数据恰 1 处 → == 1） |
-| `test_diff_screen_three_way_composes_three_panes` | 三个文件 push 屏 mode="3way" | `len(screen.query(DiffPane)) == 3`；regions 含 `conflict` kind（两侧改同一行不同内容） |
-| `test_alt_down_steps_hunk_and_scrolls_panes` | 3 处差异、初始 `_current == -1`；`pilot.press("alt+down")` | `screen._current == 0`；两 pane `scroll_offset.y == 0`（首差异在行 0）；再按两次 → `_current == 2`；再按 → clamp 仍 2 且 hint 提示尾部 |
-| `test_alt_right_copies_hunk_and_diff_recomputes` | 单 hunk 差异；`pilot.press("alt+right")` | 右侧 doc 行内容 == 左侧对应行；重算后 `screen._regions == []`；右侧 `doc.modified is True` |
-| `test_alt_left_copy_into_readonly_side_refused` | 左侧 doc `buffer.read_only = True`；`press("alt+left")` | 左侧行内容不变；hint 文本包含 "read-only"（screen 可查 `_hint_text()` 或 hint Static 的 renderable） |
-| `test_edit_mode_types_into_focused_buffer` | nav 下 `press("enter")` 进入编辑 → `press("x")` | 焦点 pane 对应 doc 的光标行含 `"x"`；`_recompute` 后 regions 反映新文本 |
-| `test_edit_mode_esc_returns_to_nav_and_unmapped_key_falls_through` | 编辑模式中 `press("escape")` 后 `press("q")` | 屏仍开着（`app.screen is screen`，q 未触发关闭——编辑模式不吞 nav 键）；再 `press("escape")` 走关闭守卫路径 |
-| `test_unsaved_close_requires_second_escape` | 编辑输入 1 字符后 `press("escape")` ×1 | `app.screen is screen`（未关）；再 `press("escape")` → screen 已 pop（`app.screen is not screen`） |
-| `test_ctrl_s_saves_focused_pane_document` | 复制产生 modified 后 `press("ctrl+s")`，读回临时文件内容 | 磁盘文件含复制后的行；`doc.modified is False` |
-| `test_vim_keymap_edit_table_moves_with_hjkl` | `KeymapSet(..., "vim")` 构造屏；`press("enter")` 后 `press("j")` | 焦点 doc buffer cursor 行号 +1（vim 键表生效的证据） |
-| `test_oversized_file_rejected_constant` | `DiffScreen` 构造前调用模块级 `_check_sizes([lines]*2)`（>20000 行） | 返回错误消息字符串 / 抛 `ValueError`（以导出 API 为准断言） |
+| `test_diff_screen_two_way_composes_two_panes` | push screen with two differing files | `app.screen` is `DiffScreen`; `len(screen.query(DiffPane)) == 2`; `screen._regions` length == number of line-level diffs (constructed data has exactly 1 → == 1) |
+| `test_diff_screen_three_way_composes_three_panes` | push screen with three files mode="3way" | `len(screen.query(DiffPane)) == 3`; regions contain `conflict` kind (both sides changed same line to different content) |
+| `test_alt_down_steps_hunk_and_scrolls_panes` | 3 diffs, initial `_current == -1`; `pilot.press("alt+down")` | `screen._current == 0`; both panes `scroll_offset.y == 0` (first diff at line 0); press twice more → `_current == 2`; press again → clamp stays 2 and hint shows tail |
+| `test_alt_right_copies_hunk_and_diff_recomputes` | single hunk diff; `pilot.press("alt+right")` | right doc line content == corresponding left line; after recompute `screen._regions == []`; right `doc.modified is True` |
+| `test_alt_left_copy_into_readonly_side_refused` | left doc `buffer.read_only = True`; `press("alt+left")` | left line content unchanged; hint text contains "read-only" (screen can inspect `_hint_text()` or hint Static's renderable) |
+| `test_edit_mode_types_into_focused_buffer` | in nav `press("enter")` to enter edit → `press("x")` | focused pane's corresponding doc cursor row contains `"x"`; after `_recompute` regions reflect new text |
+| `test_edit_mode_esc_returns_to_nav_and_unmapped_key_falls_through` | in edit mode `press("escape")` then `press("q")` | screen still open (`app.screen is screen`, q did not trigger close — edit mode does not swallow nav keys); then `press("escape")` goes through close-guard path |
+| `test_unsaved_close_requires_second_escape` | after typing 1 char `press("escape")` ×1 | `app.screen is screen` (not closed); `press("escape")` again → screen popped (`app.screen is not screen`) |
+| `test_ctrl_s_saves_focused_pane_document` | after copy produces modified, `press("ctrl+s")`, read temp file content back | disk file contains copied lines; `doc.modified is False` |
+| `test_vim_keymap_edit_table_moves_with_hjkl` | `KeymapSet(..., "vim")` construct screen; after `press("enter")` `press("j")` | focused doc buffer cursor row number +1 (evidence vim key table active) |
+| `test_oversized_file_rejected_constant` | before `DiffScreen` construction call module-level `_check_sizes([lines]*2)` (>20000 lines) | returns error message string / raises `ValueError` (assert against exported API) |
 
-## 验证方案
+## Verification plan
 
 ```powershell
 
@@ -151,114 +151,96 @@ fixture `make_docs(tmp_path, contents)`：为每份内容落盘临时文件 → 
 
 python -m pyright yate/editor_view/diffview.py tests/test_diffview.py
 
-.venv\Scripts\python.exe -m pytest tests/test_architecture.py -q   # R3/R13/R10 静态面回归
+.venv\Scripts\python.exe -m pytest tests/test_architecture.py -q   # R3/R13/R10 static-side regression
 
 ```
 
-- 通过判定：退出码 0；架构守卫 22 用例不因新文件变红（`editor_view/*` 不 import 上层由 `test_editor_view_does_not_import_upward` 自动覆盖新文件）。
+- Pass criteria: exit code 0; architecture guard's 22 cases do not go red due to new file (`editor_view/*` not importing upper layer auto-covered for new file by `test_editor_view_does_not_import_upward`).
 
-- 手工验证（无法自动化部分）：`python -m yate` 打开编辑器后本波次尚无入口（plan-c 才接 `:diff`）——本波以临时脚本经 `_Host` 目视检查：diff 底色、当前 hunk 加亮、CJK 宽字符列对齐（`theme.expand_char` 路径）、深浅主题各切一次（`:theme` 不适用本屏——临时脚本内 `theme.set_theme` 后观察重绘）。
+- Manual verification (non-automatable part): `python -m yate` to open editor, but this wave has no entry point yet (plan-c wires `:diff`) — this wave uses a temporary script via `_Host` for visual inspection: diff background color, current hunk highlight, CJK wide-char column alignment (`theme.expand_char` path), switch light/dark theme once each (`:theme` does not apply to this screen — temporarily `theme.set_theme` inside the temp script then observe redraw).
 
-## 风险与回滚
+## Risks and rollback
 
-- R-2 大文件阻塞：`_MAX_LINES` 常量拒绝（测试锁定）；后续可改 worker。
+- R-2 large file blocking: `_MAX_LINES` constant rejection (test-locked); can switch to worker later.
 
-- R-10 键面回归：编辑键表 miss 必须 fall-through；负向用例 `test_edit_mode_esc_returns_to_nav_and_unmapped_key_falls_through` 锁定。
+- R-10 key-surface regression: edit key table miss must fall-through; negative case `test_edit_mode_esc_returns_to_nav_and_unmapped_key_falls_through` locks it.
 
-- 回滚：纯新增文件 revert 即可；`diff-view.tcss` 为独立资源无交叉引用。
+- Rollback: pure new-file revert; `diff-view.tcss` is standalone resource with no cross-references.
 
-## 执行记录（2026-10-02，plan-executor）
+## Execution record (2026-10-02, plan-executor)
 
-### 验收结果（实测，均在 worktree `D:\Programming\yate-diff-tool`，分支 `feat/diff-tool`）
+### Acceptance results (measured, in worktree `<worktree>`, branch `feat/diff-tool`)
 
-| 命令 | 结果 | 退出码 |
+| Command | Result | Exit code |
 |---|---|---|
 | `.venv\Scripts\python.exe -m pytest tests/test_diffview.py -q` | `11 passed` | 0 |
 | `python -m pyright yate/editor_view/diffview.py tests/test_diffview.py` | `0 errors, 0 warnings` | 0 |
 | `.venv\Scripts\python.exe -m pytest tests/test_architecture.py -q` | `22 passed` | 0 |
 
-### 实际改动
+### Actual changes
 
-- `yate/editor_view/diffview.py` 新增（~1010 行）：`MAX_DIFF_LINES`、`check_sizes`、`_replacement_triple`、
-  `_undo`、编辑键表三函数、`PaneDiffState`、`DiffPane`（`PaneChanged` 消息 / `render_line` / nav-edit 双模式 `on_key`）、
-  `DiffScreen`（BINDINGS 17 条 / `_recompute` / 2way+3way 复制 / 编辑 / 保存 / 撤销 / 两段关闭守卫）。
+- `yate/editor_view/diffview.py` added (~1010 lines): `MAX_DIFF_LINES`, `check_sizes`, `_replacement_triple`,
+  `_undo`, edit key-table three functions, `PaneDiffState`, `DiffPane` (`PaneChanged` message / `render_line` / nav-edit dual-mode `on_key`),
+  `DiffScreen` (BINDINGS 17 entries / `_recompute` / 2way+3way copy / edit / save / undo / two-stage close guard).
+- `yate/resources/diff-view.tcss` added: layout skeleton, all `DiffScreen`-prefixed selectors (precedent `overlay-screen.tcss`),
+  colors all via theme variables; did not modify `app.tcss`.
+- `tests/test_diffview.py` added: 11 cases (pilot `_Host` host), all passing.
 
-- `yate/resources/diff-view.tcss` 新增：布局骨架，全部 `DiffScreen` 前缀选择器（先例 `overlay-screen.tcss`），
-  颜色全走主题变量；未改 `app.tcss`。
+### Deviation record (with measured evidence)
 
-- `tests/test_diffview.py` 新增：11 用例（pilot `_Host` 宿主），全部通过。
+1. **Execution location**: session started in master main repo dir; actual worktree is `<worktree>`
+   (confirmed by `git worktree list`); all work done in that worktree.
+2. **`_MAX_LINES` → `MAX_DIFF_LINES`**: sub-plan line 62 wrote `_MAX_LINES`; per task book's "export for plan-c validation" realized as public constant.
+3. **`_check_sizes` → `check_sizes` (public name)**: pyright strict `reportUnusedFunction` blocks "private name with zero in-module calls"
+   (measured diagnostic verbatim: `无法存取函数"_check_sizes" (reportUnusedFunction)`); this function is plan-c's external interface anyway, so switch to public name,
+   not `# pyright: ignore` (style rule §4.2 forbids).
+4. **Copy chain adds `_replacement_triple` wrapper** (important; suggest main agent decide whether to backport to wave-1):
+   `hunk_replacement`'s middle triple (`t_end < line_count`) text has no trailing `\n`, while
+   `TextBuffer._delete_range` on `(t_start,0)-(t_end,0)` consumes the trailing newline of the replaced segment — direct replay merges the next line into the replaced text
+   (measured: applying `((1,0),(2,0),"two")` to `["one","TWO","three"]` yields `["one","twothree"]`);
+   pure-insertion sub-segment (`t_start==t_end` and middle) also lacks trailing `\n`. The two EOF branches measured correct (`_delete_range` endpoint takes line end,
+   last line content serves as the join carrier). wave-1's locked test only asserts triple shape, not replay, so it was not exposed.
+   Fix landed in this wave's exclusive file: `_replacement_triple` calls L0 then, if `t_end < len(target)` and text non-empty, appends trailing `\n`;
+   **did not modify** `yate/editor_core/diff.py` (not this wave's exclusive file).
+5. **`dismiss_guarded` unconditional two-stage**: first esc/q always sets `_confirm_close` + hint (dirty → "unsaved changes — ...",
+   non-dirty → "press esc again to close"), second time pops. Sub-plan line 76 only specified the dirty branch, not the no-dirty behavior explicitly;
+   literal implementation (non-dirty pops directly) would contradict case 7's "screen still open after q" assertion; this implementation makes cases 7/8 assertions all pass literally.
+6. **Case 4 act adds arrange key `alt+down`**: `_copy` at `_current == -1` hints "no change selected"
+   (D4 semantics "current diff" requires selection first); deviates from case act literally; plan text only wrote `press("alt+right")`.
+7. **Case 6 assertion fix**: plan only required "regions reflect new text"; originally wrote `len(_regions) == 2` which is unreachable on two-line docs
+   ("xone" vs "one" and "two" vs "TWO" adjacent diffs merge into single `(0,2,0,2)` replace hunk, measured). Changed to assert
+   hunk boundary changed from `(1,2)` to `(0,2)`, i.e. recompute truly reflects the typing.
+8. **Case 9 adds `tab` focus move**: plan BINDINGS table's alt+right has no focus-move semantics, focus still on pane 0, ctrl+s saves "focused side"
+   → test presses tab after copy to focus target side then ctrl+s; did not arbitrarily add focus-move behavior to copy.
+9. **3way copy**: pack `MergeRegion`'s source/target ranges into a temporary `DiffHunk` reusing `hunk_replacement` (including the above
+   `_replacement_triple` fix), EOF boundary handling gained for free.
+10. **Added `DiffPane.PaneChanged(Message)`**: pane → screen edit/content-change notification (Textual standard message mechanism),
+    screen `_recompute` on receipt; only sent when `content_version` or `editing` changes, cursor-move keys do not trigger O(N) recompute.
+    Sub-plan specified no recompute trigger mechanism; this is the minimal implementation for "`_recompute` reflects edits".
+11. **`check_sizes` returns `str | None`**: plan line 113 "return error message string / raise ValueError (assert against exported API)"
+    is either-or; chose the return-value form.
+12. **Render detail**: line background uses `Color.blend` (status color blended into bg by `_TINTS` intensity, conflict 0.45 strongest); changed badge uses
+    `~` (plan line 46 listed only `+`/`-`/`!` three symbols, but `line_states` has 5 states, replace-type needs a fourth symbol).
+13. **Naming and annotations (pyright strict measured-driven)**: `enter_edit_mode`/`exit_edit_mode`/`vim_insert`/`pending_d`
+    use public names (`reportPrivateUsage` confirmed cross-object access is public surface); `**kwargs: Any` (repo precedent editor.py:154 etc. 8 places);
+    DiffScreen.on_mount not annotated with `@override` (Screen has no such base method, precedent screensaver.py:140; DiffPane.on_mount kept,
+    ScrollView has base method); closing goes through `self.dismiss(None)` not `self.app.pop_screen()`
+    (ModalScreen's own API, avoids L2 holding App handle).
+14. **vsc key table `ctrl+z`**: `buffer.undo()` returns bool, key-table value type `-> None`, add `_undo` adapter function.
 
-### 偏离记录（附实测依据）
+### Leftover and handoff
 
-1. **执行位置**：会话启动于 master 主仓库目录，实际 worktree 为 `D:\Programming\yate-diff-tool`
-   （`git worktree list` 实证），全部工作在该 worktree 完成。
+- Deviation 4's L0 semantic gap (`hunk_replacement` middle triple direct replay would merge lines) suggests main agent decide: either backport-fix
+  `yate/editor_core/diff.py` (plan-a scope, its locked test needs a "replay assertion" added too), or keep status quo
+  (caller wraps); this wave already fixed on the consumer side with a test lock (case 4).
+- Manual verification items (plan "Verification plan" section): CJK wide-char column alignment, light/dark theme switch redraw — this wave has no entry point (plan-c wires `:diff`),
+  visual verification via temp script is the main agent's closing item; the automation side is already covered by 11 cases.
+- Did not run `git commit` (per task book, main agent commits uniformly).
 
-2. **`_MAX_LINES` → `MAX_DIFF_LINES`**：子计划 62 行写 `_MAX_LINES`，按任务书"导出供 plan-c 校验"落实为公开常量。
+### Adjudication result (main agent, before wave-2 close)
 
-3. **`_check_sizes` → `check_sizes`（公开名）**：pyright strict `reportUnusedFunction` 拦截"私有名且模块内零调用"
-   （实测诊断原文：`无法存取函数"_check_sizes" (reportUnusedFunction)`）；该函数本就是 plan-c 的外部接口，改公开名，
-   不用 `# pyright: ignore`（风格规则 §4.2 禁止）。
-
-4. **复制链路补 `_replacement_triple` 包装**（重要，建议主代理裁定是否回修 wave-1）：
-   `hunk_replacement` 的中段三元组（`t_end < line_count`）text 不带尾 `\n`，而
-   `TextBuffer._delete_range` 对 `(t_start,0)-(t_end,0)` 会消费被替换段末尾换行——直接回放把下一行并入替换文本
-   （实测：`["one","TWO","three"]` 应用 `((1,0),(2,0),"two")` 得 `["one","twothree"]`）；
-   纯插入子段（`t_start==t_end` 且中段）同样缺尾 `\n`。EOF 两分支实测正确（`_delete_range` 终点取行尾、
-   尾行内容充当拼接载体）。wave-1 锁定测试只断言三元组形态、未回放，故未暴露。
-   修复落在本波独占文件内：`_replacement_triple` 调 L0 后按 `t_end < len(target)` 且 text 非空补尾 `\n`；
-   **未改** `yate/editor_core/diff.py`（非本波独占文件）。
-
-5. **`dismiss_guarded` 无条件两段式**：第一次 esc/q 总置 `_confirm_close` + hint（dirty → "unsaved changes — ...",
-   非 dirty → "press esc again to close"），第二次才 pop。子计划 76 行只规定 dirty 分支、未明文规定无 dirty 行为，
-   字面实现（非 dirty 直接 pop）会使用例 7 的"q 后屏仍开着"断言矛盾；本实现使 7/8 两用例断言全部按字面通过。
-
-6. **用例 4 act 补 arrange 键 `alt+down`**：`_copy` 在 `_current == -1` 时 hint "no change selected"
-   （D4 语义"当前差异"要求先选中）；偏离用例 act 字面，plan 文字只写 `press("alt+right")`。
-
-7. **用例 6 断言修正**：计划只要求"regions 反映新文本"；原写 `len(_regions) == 2` 在两行文档上不可达
-   （"xone" vs "one" 与 "two" vs "TWO" 相邻差异合并为单一 `(0,2,0,2)` replace hunk，实测）。改为断言
-   hunk 边界由 `(1,2)` 变 `(0,2)`，即重算真实反映了键入。
-
-8. **用例 9 补 `tab` 移焦**：计划 BINDINGS 表中 alt+right 无焦点移动语义，焦点仍在 pane 0，ctrl+s 存"焦点侧"
-   → 测试在复制后按 tab 聚焦目标侧再 ctrl+s；未擅自给复制加焦点移动行为。
-
-9. **3way 复制**：将 `MergeRegion` 的源/目标区间打包成临时 `DiffHunk` 复用 `hunk_replacement`（含上面的
-   `_replacement_triple` 修正），EOF 边界处理免费获得。
-
-10. **新增 `DiffPane.PaneChanged(Message)`**：pane → screen 的编辑/内容变化通知（Textual 标准消息机制），
-    screen 收到后 `_recompute`；仅在 `content_version` 或 `editing` 变化时发送，光标移动键不触发 O(N) 重算。
-    子计划未规定重算触发机制，此为落实"`_recompute` 反映编辑"的最小实现。
-
-11. **`check_sizes` 返回 `str | None`**：计划 113 行"返回错误消息字符串 / 抛 ValueError（以导出 API 为准断言）"
-    二选一，取返回值形态。
-
-12. **渲染细节**：行底色用 `Color.blend`（状态色按 `_TINTS` 强度混入 bg，conflict 0.45 最强）；changed 徽标用
-    `~`（计划 46 行只列 `+`/`-`/`!` 三个符号，但 `line_states` 有 5 种状态，replace 型需第四符号）。
-
-13. **命名与注解（pyright strict 实测驱动）**：`enter_edit_mode`/`exit_edit_mode`/`vim_insert`/`pending_d`
-    用公开名（`reportPrivateUsage` 实证跨对象访问即公共面）；`**kwargs: Any`（仓库先例 editor.py:154 等 8 处）；
-    DiffScreen.on_mount 不加 `@override`（Screen 无该基方法，先例 screensaver.py:140；DiffPane.on_mount 保留，
-    ScrollView 有基方法）；关闭走 `self.dismiss(None)` 而非 `self.app.pop_screen()`
-    （ModalScreen 自有 API，避免 L2 持 App 句柄）。
-
-14. **vsc 键表 `ctrl+z`**：`buffer.undo()` 返回 bool，键表值类型 `-> None`，加 `_undo` 适配函数。
-
-### 遗留与移交
-
-- 偏离 4 的 L0 语义缺口（`hunk_replacement` 中段三元组直接回放会并行）建议主代理裁定：要么回修
-  `yate/editor_core/diff.py`（plan-a 范围，其锁定测试需同步加"回放断言"），要么维持现状
-  （调用方包装）；本波已在消费侧修复并有测试锁定（用例 4）。
-
-- 手工验证项（计划"验证方案"节）：CJK 宽字符列对齐、深浅主题切换重绘——本波无入口（plan-c 接 `:diff`），
-  以临时脚本目视验证属主代理收尾事项；自动化面已由 11 用例覆盖。
-
-- 未执行 `git commit`（按任务书由主代理统一提交）。
-
-### 裁定结果（主代理，wave-2 收口前）
-
-- 已回修 L0：`hunk_replacement` 中段分支补尾 `\n`（text 非空时），见 plan-a
-  「执行记录·裁定回修」；本模块 `_replacement_triple` 包装删除，3 处调用点直调
-  `hunk_replacement`（diffview.py:869/874/906 附近）。
-
-- 回修后复测：`pytest tests/test_editor_core_diff.py tests/test_diffview.py -q`
-  → 25 passed（L0 14 + L2 11）；pyright 三文件 0 errors；架构测试 22 passed。
+- Backported L0: `hunk_replacement` middle branch appends trailing `\n` (when text non-empty), see plan-a
+  「执行记录·裁定回修」; this module's `_replacement_triple` wrapper deleted, 3 call sites now call directly
+  `hunk_replacement` (diffview.py:869/874/906 vicinity).
+- After backport retest: `pytest tests/test_editor_core_diff.py tests/test_diffview.py -q`
+  → 25 passed (L0 14 + L2 11); pyright three files 0 errors; architecture test 22 passed.

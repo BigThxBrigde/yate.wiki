@@ -1,60 +1,40 @@
-# system-clipboard PR #45 Second-Round Review Fix Plan
+# system-clipboard PR #45 Second Round Review Fix Plan
 
-Source: Gitee PR #45 second-round bot review (comment `51428848`, triggered 2026-10-02 14:10).
+> **Implementation status**: ✅ Implemented — 2026-10-05 full verification: document self-description is consistent with code artifacts.
 
-Conclusion: no blockers, 4 improvement suggestions. This plan addresses each item, TDD first.
+Conclusion: No blocking issues, 4 improvement suggestions. This plan fixes each item, TDD first.
 
 ## I. Goals and Non-Goals
 
 **Goals** (corresponding to the 4 review items):
 
-1. `pending_register` is cleared after normal-mode command branches that do not consume a register;
+1. `pending_register` is cleared after normal-mode command branches that do not consume a register; `"ax` → `yy` must land in the unnamed register and mirror the clipboard, with `named_registers` empty.
 
-   `"ax` → `yy` must land in the unnamed register and mirror the clipboard, with `named_registers` empty.
+2. "Never write an empty string to the system clipboard" is guaranteed by code: `_store_deleted`, `actions.cut` (two call sites), and `actions.copy` add truthy guards (already present in `_mirror`).
 
-2. "Never write an empty string to the system clipboard" is guaranteed by code: `_store_deleted`,
+3. vsc `paste` moves the `read_only` check before the clipboard read, fully symmetric with vim `_prime_paste` (zero clipboard syscalls when read-only); regression test assertions are adjusted accordingly.
 
-   `actions.cut` (two call sites), and `actions.copy` gain truthiness guards (`_mirror` already has one).
-
-3. vsc `paste` moves the `read_only` check before the clipboard read, fully symmetric with vim `_prime_paste`
-
-   (zero clipboard syscalls when read-only); regression test assertions adjusted in sync.
-
-4. The keymap layer pins down the "unavailable backend does not raise" degradation semantics: `_FakeClip.copy_text` may fail,
-
-   and `yy` does not raise when `copy_result=False` while the unnamed register is filled normally.
+4. The keybinding layer pins the "backend unavailable does not raise" degradation semantics: `_FakeClip.copy_text` may fail, and `yy` does not raise when `copy_result=False` while the unnamed register is still filled normally.
 
 **Non-Goals**:
 
-- No change to visual-mode pending semantics (not covered by the review; v/V entering visual retains pending,
+- Do not change visual-mode pending semantics (not covered by review; v/V entering visual retains pending, `y`/`d`/`x` within visual consume it — existing design, tests do not anchor reverse behavior).
 
-  and `y`/`d`/`x` inside visual consume it — existing design, tests do not anchor the reverse behavior).
+- Do not change `""` waiting state (non-letter following key is discarded and cleared — existing behavior, already tested).
 
-- No change to the `""` waiting state (non-letter follow-up keys are discarded and reset to zero — existing behavior, already tested).
-
-- No changes to the `pyperclip` service layer or its type stubs.
+- Do not touch the `pyperclip` service layer and type stubs.
 
 ## II. Alternatives and Rejection Rationale
 
-**Two approaches for Issue 1**:
+**Two approaches for Problem 1**:
 
-- ✅ **Selected: explicit per-branch clearing** (main review recommendation). Add `self.pending_register = None` to the command
+- ✅ **Selected: explicit per-branch cleanup** (primary review suggestion). In command branches that do not consume a register (`x` / `u` / ctrl-r / `J` / ctrl-d-u-f-b / `/` / `?` / `:` / `n` / `N` / extension bindings / unmapped swallow), add `self.pending_register = None`. Insert-class entries (`i`/`I`/`a`/`A`/`o`/`O`) are already cleaned by `_enter_insert`, so no duplicate addition.
 
-  branches that do not consume a register (`x` / `u` / ctrl-r / `J` / ctrl-d-u-f-b / `/` / `?` / `:` / `n` / `N` /
+- ❌ Rejected: **take `_take_named_register()` once at dispatch top and thread it through** — this would also clear legitimate paths for "building the next operator command" such as digits (`"a3yy`), prefix (`"agd`), motion, and v/V entering visual, creating a large behavior regression surface.
 
-  extension bindings / unmapped-key swallowing).
+**Problem 3**: The review suggestion is already optimal (check-first), no alternative.
 
-  Insert-mode entry points (`i`/`I`/`a`/`A`/`o`/`O`) are already cleared by `_enter_insert`; do not add duplicates.
-
-- ❌ Rejected: **single `_take_named_register()` extraction at the top of dispatch, then threading the parameter through** —
-
-  this would also clear legitimate paths that "build the next operator command," such as digits (`"a3yy`), prefix (`"agd`), motion,
-
-  and v/V entering visual, causing a large behavioral regression surface.
-
-**Issue 3**: the review suggestion is already optimal (move the check earlier); no alternatives.
-
-## III. `pending_register` Lifecycle (After Issue 1 Fix)
+## III. `pending_register` Lifecycle (after Problem 1 fix)
 
 ```mermaid
 
@@ -88,61 +68,31 @@ stateDiagram-v2
 
 ## IV. Step-by-Step Implementation
 
-| 步骤 | 改动 | 验收 |
+| Step | Change | Acceptance |
 |---|---|---|
-
-| S1 测试先行 | `tests/test_vim_keymap.py`：新增 `test_register_prefix_does_not_survive_an_unrelated_command`（`"ax`→`yy`→unnamed+mirror）、`test_yy_survives_unavailable_clipboard_backend`（`copy_result=False`）；`_FakeClip` 加 `copy_result: bool = True`；新增空串守卫钉用例（visual d 空选区不写剪贴板）。`tests/test_clipboard.py`：`test_paste_action_on_read_only_buffer_does_not_prime_register` 断言 `pastes == [1]` → `[]` | `pytest tests/test_vim_keymap.py tests/test_clipboard.py -q`：问题 1/3 相关新断言红，问题 4 钉用例绿 |
-
-| S2 问题 1 | `yate/keymaps/vim.py` `_handle_normal`：在 x/u/ctrl-r/J/ctrl-d/u/f/b（导航页键）、`/`/`?`/`:`、`n`/`N`、extension fallthrough、未映射吞没分支加清理 | 同上，问题 1 用例转绿 |
-
-| S3 问题 2 | `yate/keymaps/vim.py` `_store_deleted`：`copy_text` 外包 `if text:`；`yate/actions.py` `cut` 两处、`copy` 一处补真值守卫（`buf.register` / `text`） | 空选区用例绿 |
-
-| S4 问题 3 | `yate/actions.py` `paste`：`if not buf.read_only:` 包住剪贴板读取+priming | 只读用例 `pastes == []` 绿 |
-
-| S5 门禁 | 全量 | `pytest tests/ -q` 退出码 0；`pyright yate/ tests/ tools/` 0 诊断 |
-
-| S6 收尾 | 删除临时文件 `_review_51428848.md`；提交 `fix(vim): ...` + 登记：评审文档追加第二轮章节、README 轮次表更新 | git log 两笔（fix + docs） |
+| S1 Test first | `tests/test_vim_keymap.py`: add `test_register_prefix_does_not_survive_an_unrelated_command` (`"ax`→`yy`→unnamed+mirror), `test_yy_survives_unavailable_clipboard_backend` (`copy_result=False`); `_FakeClip` add `copy_result: bool = True`; add empty-string guard pin case (visual d empty selection does not write clipboard). `tests/test_clipboard.py`: `test_paste_action_on_read_only_buffer_does_not_prime_register` assert `pastes == [1]` → `[]` | `pytest tests/test_vim_keymap.py tests/test_clipboard.py -q`: problem 1/3 related new assertions red, problem 4 pin case green |
+| S2 Problem 1 | `yate/keymaps/vim.py` `_handle_normal`: add cleanup in x/u/ctrl-r/J/ctrl-d/u/f/b (navigation page keys), `/`/`?`/`:`, `n`/`N`, extension fallthrough, unmapped swallow branches | Same as above, problem 1 case turns green |
+| S3 Problem 2 | `yate/keymaps/vim.py` `_store_deleted`: wrap `copy_text` with `if text:`; `yate/actions.py` `cut` two sites, `copy` one site add truthy guards (`buf.register` / `text`) | empty selection case green |
+| S4 Problem 3 | `yate/actions.py` `paste`: wrap clipboard read + priming with `if not buf.read_only:` | read-only case `pastes == []` green |
+| S5 Gate | Full run | `pytest tests/ -q` exit code 0; `pyright yate/ tests/ tools/` 0 diagnostics |
+| S6 Wrap-up | Delete temp file `_review_51428848.md`; commit `fix(vim): ...` + register: append second-round section to review doc, update README round table | git log two commits (fix + docs) |
 
 ## V. Risks and Rollback
 
-- Behavior change surface: pressing x/u/J/page keys/search/extension keys after `"a` → pending discarded. Real vim has the same semantics;
+- Behavior change surface: after `"a`, pressing x/u/J/page keys/search/extension keys → pending discarded. Real vim has the same semantics; existing tests have no reverse anchoring (verified all pending-related cases in `test_vim_keymap.py`).
 
-  existing tests have no reverse anchoring (verified against all pending-related cases in `test_vim_keymap.py`).
+- The empty-string guard does not change unnamed register semantics (empty string still written to internal register, only skipping clipboard).
 
-- The empty-string guard does not change unnamed register semantics (empty strings are still written to the internal register; only the clipboard is skipped).
+- Rollback: independently `revert` the two commits, no data migration.
 
-- Rollback: the two commits can be reverted independently; no data migration.
+## VI. Boundary Check
 
-## VI. Boundary Checks
+- Only touch `keymaps/vim.py` (L1-L3 permitted to depend on `services`), `actions.py` (L3), tests; no new Protocol / TYPE_CHECKING / `Any`; logging reuses existing (no new log points); architecture guard tests not involved.
 
-- Only touches `keymaps/vim.py` (L1-L3 may depend on `services`), `actions.py` (L3), and tests;
+## VII. Execution Results and Deviation Record (backfill)
 
-  no new Protocol / TYPE_CHECKING / `Any`; logging follows existing practice (no new log points);
+**Results**: All 6 steps completed. S1 red light as expected (problem 1/2/3 each 1 red, problem 4 pin case green from the start); after S2-S4 both files 146 cases all green; S5 full `pytest tests/ -q` exit code 0, `pyright yate/ tests/ tools/` 0 diagnostics.
 
-  architecture guard tests are not involved.
+**Deviation 1 (S1 empty-string guard case shape)**: The original plan called the private method `_store_deleted` directly for "visual d empty selection", which was blocked by pyright strict `reportPrivateUsage` (rules forbid ignore comments). Changed to a public keybinding path + instance stub (`monkeypatch.setattr(editor.buffer, "delete_selection", lambda: "")`), i.e. `test_visual_delete_with_empty_result_never_touches_clipboard`.
 
-## VII. Execution Results and Deviation Log (Backfilled)
-
-**Result**: all 6 steps completed. S1 red was as expected (1 red each for issues 1/2/3, issue 4 pin case
-
-already green); after S2-S4, all 146 cases across the two files are green; S5 full run `pytest tests/ -q` exits 0,
-
-and `pyright yate/ tests/ tools/` reports 0 diagnostics.
-
-**Deviation 1 (form of the S1 empty-string guard case)**: the original plan called the private
-
-`_store_deleted` directly for "visual d with empty selection," which is blocked by pyright strict
-
-`reportPrivateUsage` (the rules forbid ignore comments). Changed to the public keymap path plus an instance
-
-stub (`monkeypatch.setattr(editor.buffer, "delete_selection", lambda: "")`),
-
-namely `test_visual_delete_with_empty_result_never_touches_clipboard`.
-
-Rationale: the semantics of `has_selection()` (anchor != cursor) make an empty string unreachable
-
-via the real key path (the review text also deemed it "approximately unreachable"); for the same reason,
-
-the `actions.cut`/`copy` guards have no direct cases — those guards are semantic-assurance defense,
-
-with the invariant pinned jointly by the existing `_mirror` cases and this pin case.
+Basis: the semantics of `has_selection()` (anchor != cursor) make the empty string unreachable via the real key path (the review text also judged it "approximately unreachable"); the guards in actions.cut/copy follow the same rationale and set no direct cases — the guard is a semantic-guarantee性质的 defense, solidified together with the existing `_mirror` cases and this pin case into an invariant.

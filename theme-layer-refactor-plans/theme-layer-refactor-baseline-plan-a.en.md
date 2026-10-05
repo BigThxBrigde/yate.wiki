@@ -2,11 +2,11 @@
 
 
 
-> Status: ✅ **Completed (implemented and backfilled on 2026-09-26; status header truthfully annotated on 2026-10-01)** · Predecessor: none · Successor: [Plan SP1](theme-layer-refactor-decouple-plan-b.md)
+> **Implementation status**: ✅ Implemented — 2026-10-05 full check: documented self-description is consistent with code artifacts.
 
 > Effort: S · Steps: S0.1 → S0.2
 
-> Purpose: standalone worktree venv ready + **baseline figures recorded** for the four gates, for comparison at SP3 wrap-up (to prove the changes themselves are zero-regression).
+> Purpose: independent worktree venv ready + **baseline numbers archived** for the four gates, for comparison at SP3 closure (to prove the changes themselves cause zero regression).
 
 
 
@@ -22,17 +22,17 @@
 
 |---|---|
 
-| Input | Clean worktree (only the untracked `.trae/documents/theme-layer-refactor-plans/`) |
+| Input | Clean worktree (only untracked `.trae/documents/theme-layer-refactor-plans/`) |
 
-| Action | `python -m venv .venv`；`.venv\Scripts\python.exe -m pip install -e ".[dev]"` |
+| Action | `python -m venv .venv`; `.venv\Scripts\python.exe -m pip install -e ".[dev]"` |
 
 | Output | worktree root `.venv\` ready |
 
-| Acceptance | `.venv\Scripts\python.exe -c "import yate.config, yate.cli"` no exception |
+| Acceptance | `.venv\Scripts\python.exe -c "import yate.config, yate.cli"` with no exception |
 
 
 
-## S0.2 Baseline gate recording ×4
+## S0.2 Baseline gate archiving ×4
 
 
 
@@ -42,11 +42,11 @@
 
 | Input | S0.1 |
 
-| Action | Run in sequence: ① `pytest tests/test_architecture.py -q`; ② `pyright yate/ tests/ tools/`; ③ `pytest tests/ -q`; ④ `python -m tools.smoke_test run --fail-only` (interpreter: `.venv\Scripts\python.exe` for all) |
+| Action | Run in order: ① `pytest tests/test_architecture.py -q`; ② `pyright yate/ tests/ tools/`; ③ `pytest tests/ -q`; ④ `python -m tools.smoke_test run --fail-only` (all using interpreter `.venv\Scripts\python.exe`) |
 
-| Output | The four measured figures written to "Execution Record" below |
+| Output | Four measured numbers written to "Execution Record" below |
 
-| Acceptance | Architecture **13 passed**; pyright **0 errors**; pytest exit 0; smoke exit 0. Reference values (measured on 2026-09-26 in the main workspace with the same code state): pytest full run 1231 collected / 7 skipped, smoke 88/88 scenarios · 917/917 checks — **worktree measured values take precedence** |
+| Acceptance | Architecture **13 passed**; pyright **0 errors**; pytest exit 0; smoke exit 0. Reference values (same-code-state main workspace, measured 2026-09-26): pytest full 1231 collected / 7 skipped, smoke 88/88 scenarios · 917/917 checks — **worktree measured values take precedence** |
 
 
 
@@ -54,11 +54,13 @@
 
 
 
-## Execution Record (backfilled on 2026-09-26)
+## Execution Record (backfilled 2026-09-26)
 
 
 
-- S0.1: 2026-09-26, `python -m venv .venv` + `pip install -e ".[dev]"` passed on first try (EXIT=0, only pip upgrade notice); `import yate.config, yate.cli` ok.
+- S0.1: 2026-09-26, `python -m venv .venv` + `pip install -e ".[dev]"` passed on first try (EXIT=0,
+
+  only pip upgrade notice); `import yate.config, yate.cli` ok.
 
 - S0.2 baseline:
 
@@ -66,12 +68,20 @@
 
   - `pyright yate/ tests/ tools/` → **0 errors, 0 warnings, 0 informations**
 
-  - `pytest tests/ -q` → **1216 passed / 7 skipped / exit 0** (201.65s; differs from main workspace reference of 1231 collected by 8 = new test cases in the release-tool branch absent from the master baseline, expected)
+  - `pytest tests/ -q` → **1216 passed / 7 skipped / exit 0** (201.65s; differs from main workspace reference
+
+    1231 collected by 8 = release-tool branch new cases not on master basepoint, expected)
 
   - `python -m tools.smoke_test run --fail-only` → **88/88 scenarios · 917/917 checks · exit 0** (93.20s)
 
-- Items deviating from reference values and their causes:
+- Items deviating from reference values and their reasons:
 
-  1. **dev extras must include `ts`**: After first installing `.[dev]`, pyright reported 6 errors (the `tree_sitter` imports in tests/test_ts_backend.py and languages.py could not be resolved) — the optional dependency group `ts` is a **de facto requirement** for the pyright/test baseline; after installing `.[dev,ts]` additionally, errors dropped to zero. Subsequent Plans referencing this record should use `.[dev,ts]` directly.
+  1. **dev extras must include `ts`**: after first installing `.[dev]`, pyright reported 6 errors (the `tree_sitter` import in tests/test_ts_backend.py
 
-  2. Issue of pytest summary line being swallowed: pyproject `addopts = "-q"` combined with the command-line `-q` resulted in double quiet; gate commands uniformly switched to `-o addopts= -q` (or accept exit code + last two lines progress determination).
+     and languages.py could not be resolved) — the optional dependency group `ts` is a **de-facto requirement** for the pyright/test
+
+     baseline; after installing `.[dev,ts]` additionally it dropped to zero. Subsequent Plans referencing this record should use `.[dev,ts]` directly.
+
+  2. pytest summary line swallowed issue: pyproject `addopts = "-q"` combined with command-line `-q` yields double quiet;
+
+     gate commands uniformly switched to `-o addopts= -q` (or accept exit code + last two lines progress judgment).

@@ -2,15 +2,15 @@
 
 
 
-Repository-wide Python code style audit and normalization (`yate/` + `tools/` + `tests/`).
+> **Implementation status**: ✅ Implemented —— 2026-10-05 full cross-check: the document's self-description is consistent with the code artifacts.
 
-Style sources: `../../rules/python-coding-style.md` (PEP 8 + PEP 20 dual-track) + project architecture boundary rules.
+Spec source: `../../rules/python-coding-style.md` (PEP 8 + PEP 20 dual-track) + project architecture boundary rules.
 
 Execution branch: `ref/py-style-audit` (worktree `../yate-py-style-audit`, sandbox rebuilt and self-verified).
 
 
 
-## I. Goals and Non-Goals
+## I. Goals and Non-goals
 
 
 
@@ -18,60 +18,60 @@ Execution branch: `ref/py-style-audit` (worktree `../yate-py-style-audit`, sandb
 
 
 
-1. Fix all fixable violations per the probe's measured list (see §II metrics), driving category rechecks to zero;
+1. Fix all fixable violations per the probe's measured list (see §II metrics), with category rechecks reaching zero;
 
-2. Keep all gating checks green: pyright strict with zero diagnostics, pytest fully green, architecture tests all 22 cases green;
+2. Keep all gates green: pyright strict with zero diagnostics, pytest fully green, architecture tests 22 cases fully green;
 
-3. Produce an audit report: category counts of issues, changes made, and unhandled special cases with reasons.
-
-
-
-**Non-Goals**
+3. Produce an inspection report: categorized problem counts, changes made, and unfixed special cases with reasons.
 
 
 
-- Do not change any runtime behavior (docstring/comment/annotation/import reordering/line wrapping are all zero-behavior changes; the only near-behavior changes `%`→f-string and lambda→def are also semantically equivalent);
-
-- Do not introduce new toolchains like ruff/isort/black (see §III rejection 1);
-
-- Do not perform refactors beyond the style spec (no function restructuring, no eliminating Any itself — only add justification comments).
+**Non-goals**
 
 
 
-## II. Investigation Findings (probe v3 measured, 205 .py files)
+- Do not change any runtime behavior (docstrings/comments/annotations/import reordering/line wrapping are all zero-behavior changes; even the closest-to-behavior cases `%`→f-string and lambda→def are semantically equivalent);
+
+- Do not introduce new toolchains such as ruff/isort/black (see §III rejection 1);
+
+- Do not perform refactors beyond the style spec (do not reorganize functions, do not eliminate `Any` itself—only add justification comments).
 
 
 
-The probe is an AST + line-scan read-only script (full text in Appendix A); each category has been sampled and manually verified.
+## II. Investigation Findings (probe v3 actual measurement, 205 .py files)
 
 
 
-| # | Category | Count | Verdict |
+The probe is an AST + line-scan read-only script (full text in Appendix A); each category has been manually verified by sampling.
+
+
+
+| # | Category | Count | Ruling |
 |---|---|---|---|
 | 1 | Module-level constants missing type annotations (§3.1) | 333 | Fix: add annotations |
 | 2 | yate/tools public functions/methods missing docstring (§2.1) | 222 | Fix: add prose-style docstring |
-| 3 | tests helper functions/fake methods missing docstring | 137 | Fix: add one-line docstring |
+| 3 | tests helper functions/fake methods missing docstring | 137 | Fix: add a one-line docstring |
 | 4 | `print()` | 77 | **Do not fix**: CLI output/crash reports (cli.py, tools, diagnostics.print_report, logs warnings), not for debugging |
-| 5 | Broken blank lines inside import block (§1.3) | 36 | Fix: merge groups (`collections.abc` breakage is a systematic pattern) |
-| 6 | `\` line continuation (§1.1 forbidden) | 43 | Fix ~37 real continuations (switch to parentheses); ~6 `"""\` triple-quoted string starts **not fixed** (string semantics) |
-| 7 | `Any` missing reason comment (§3.3) | 42 | Fix: add `# noqa: Any - <reason>` (LSP JSON-RPC, rc exec() namespace, test stubs, all permitted scenarios under §3.3) |
-| 8 | Alphabetical order within import group (§1.3) | 35 | Fix: reorder |
+| 5 | Broken blank lines within import blocks (§1.3) | 36 | Fix: merge groups (the `collections.abc` break is a systematic pattern) |
+| 6 | `\` line continuation (§1.1 prohibition) | 43 | Fix ~37 real continuations (switch to parentheses); ~6 `"""\` triple-quoted string starts **not fixed** (string semantics) |
+| 7 | `Any` missing justification comment (§3.3) | 42 | Fix: add `# noqa: Any - <reason>` (LSP JSON-RPC, rc exec() namespace, test stubs—all permitted scenarios under §3.3) |
+| 8 | Alphabetical order within import groups (§1.3) | 35 | Fix: reorder |
 | 9 | Classes missing docstring | 20 | Fix |
-| 10 | `# type/pyright: ignore` (§4.2) | 19 | Per-location verdict: 13 have established reasons (platform conditional imports fcntl/termios, optional ts dependency, theme user-input validation, test deliberately passing wrong types, textual `_wait` private import) **kept** and reason confirmed in comment; 6 in-tests `Theme(**d)`/`ctypes.WinDLL`/`list_dir` arg-type similarly registered and kept |
+| 10 | `# type/pyright: ignore` (§4.2) | 19 | Per-site ruling: 13 have established reasons (platform-conditional imports fcntl/termios, optional ts dependency, theme user-input validation, tests deliberately passing wrong types, textual `_wait` private import) **retained** with reasons confirmed in comments; 6 in-test cases `Theme(**d)`/`ctypes.WinDLL`/`list_dir` arg-type likewise registered as retained |
 | 11 | Missing `from __future__ import annotations` (§4.1) | 18 | Fix: add (mostly lazy `__init__.py`) |
-| 12 | `except Exception/BaseException` without BLE001 reason (§4.5) | 15 | Fix: first verify per-location that logging/feedback exists (sampled theme.py appends problems, logs.py has stderr feedback), then add `# noqa: BLE001 - <reason>`; do not change control flow |
+| 12 | `except Exception/BaseException` without BLE001 reason (§4.5) | 15 | Fix: first verify per-site that logging/feedback exists (sampled theme.py appends problems, logs.py has stderr feedback), then add `# noqa: BLE001 - <reason>`; do not change control flow |
 | 13 | Line width >100 (§1.1) | 8 | Fix: wrap lines |
-| 14 | Functions with CamelCase naming (§1.2) | 6 | **Do not fix**: win32 registry API mocks like `OpenKey` in tests/test_fonts.py, mirroring the mocked API |
+| 14 | Functions with CamelCase naming (§1.2) | 6 | **Do not fix**: win32 registry API mocks such as `OpenKey` in tests/test_fonts.py, mirroring the mocked API |
 | 15 | EOF blank line (§1.1) | 4 | Fix |
-| 16 | `TYPE_CHECKING` text hit | 2 | **False positive**: text describing R6 inside test_architecture.py module docstring |
-| 17 | `%` formatting non-log (§1.4) | 1 | Fix: terminal.py `_hex` changed to f-string |
-| 18 | lambda assignment | 2 | Fix: change to `def` (also remove the `# noqa: E731` hack) |
-| 19 | Module missing docstring | 1 | Fix: tools/smoke_test/\_\_main\_\_.py |
-| — | The remaining 25 probe items (group order, bare except, `*` import, Tab, trailing whitespace, log f-string, devtools log, `== None`, mutable default args, legacy typing, TYPE_CHECKING code, single-line compound statements, top-level/method spacing, etc.) | 0 | No violations, baseline healthy |
+| 16 | `TYPE_CHECKING` text hit | 2 | **False positive**: text describing R6 inside the test_architecture.py module docstring |
+| 17 | `%` formatting non-logging (§1.4) | 1 | Fix: change terminal.py `_hex` to f-string |
+| 18 | lambda assignment | 2 | Fix: change to `def` (also removing the `# noqa: E731` hack) |
+| 19 | Module missing docstring | 1 | Fix: tools/smoke_test/__main__.py |
+| — | Remaining 25 probe categories (group order, bare except, * import, Tab, trailing whitespace, log f-string, devtools log, `== None`, mutable default args, legacy typing, TYPE_CHECKING code, single-line compound statements, top-level/method spacing, etc.) | 0 | No violations; baseline is good |
 
 
 
-Total to fix ≈ 940 locations across ≈ 150 files; kept/false-positive ≈ 106 locations.
+Total to fix ≈ 940 sites across ≈ 150 files; retained/false positives ≈ 106 sites.
 
 
 
@@ -79,11 +79,11 @@ Total to fix ≈ 940 locations across ≈ 150 files; kept/false-positive ≈ 106
 
 
 
-1. **Introduce ruff/isort automated reordering** — Rejected: ruff format would reorder the whole repo producing a giant diff, violating "only fix measured violations, do not restyle compliant code"; adding tool dependencies exceeds the scope of this task.
+1. **Introduce ruff/isort automated reordering** — Rejected: ruff format would reformat the whole repo producing a huge diff, violating "only fix measured violations, do not reformat compliant code"; adding tooling dependencies exceeds this task's scope.
 
-2. **Report only, no code changes** — Rejected: the task explicitly requires "necessary refactoring and optimization of non-conforming code".
+2. **Report only, do not change code** — Rejected: the task explicitly requires "performing necessary refactoring and optimization on code that does not comply with the spec".
 
-3. **Main agent fixes 205 files sequentially single-threaded** — Rejected: context is unbearable; dispatch subagents per wave with mutually-exclusive file lists per `../../rules/subagent-workflow.md`.
+3. **Main agent fixes 205 files sequentially single-threaded** — Rejected: context cannot bear it; dispatch subagents with mutually-exclusive file lists in waves per `../../rules/subagent-workflow.md`.
 
 
 
@@ -125,7 +125,7 @@ flowchart LR
 
 
 
-General discipline for executors: first read `../../agents/plan-executor.md`; at the start of each wave, run the Appendix A probe to obtain that wave's precise file list (category × file), and only touch files within the list; within a wave, 2~3 subagents may run in parallel per mutually-exclusive file list; at the end of each wave run that wave's acceptance command (probe category zeroed + pyright zero diagnostics + pytest fully green), and commit separately once.
+General discipline for executors: first read `../../agents/plan-executor.md`; at the start of each wave run the Appendix A probe to obtain that wave's precise file list (category × file), and only touch files within the list; within a wave 2–3 subagents may run in parallel on mutually-exclusive file lists; at the end of each wave run that wave's acceptance commands (probe category reaches zero + pyright zero diagnostics + pytest fully green), and commit once separately.
 
 
 
@@ -135,11 +135,11 @@ General discipline for executors: first read `../../agents/plan-executor.md`; at
 
 - Input: probe categories `future-missing`, `eof-newline`, `line-length>100`, `pct-format`, `lambda-assign`, `doc-missing-module`, `doc-missing-class`, `import-alpha`, `import-stray-blank`.
 
-- Changes: ~70 files. Unify import blocks to the canonical form (§1.3 example): future → standard library group (straight imports first, from imports after, each alphabetical) → third-party group → `yate` absolute import group → relative import subgroup (with a blank line before); merge broken blank lines within groups.
+- Changes: ~70 files. Unify import blocks to the canonical shape (§1.3 example): future → standard-library group (straight imports first, from-imports last, each alphabetized) → third-party group → `yate` absolute-import group → relative-import subgroup (one blank line before it); merge broken blank lines within groups.
 
-- Output: the above categories zeroed.
+- Output: the above categories reach zero.
 
-- Acceptance: probe 9 categories zeroed; `.venv\Scripts\python.exe -m pyright yate/ tests/ tools/` zero diagnostics; `.venv\Scripts\python.exe -m pytest tests/ -q` fully green.
+- Acceptance: 9 probe categories reach zero; `.venv\Scripts\python.exe -m pyright yate/ tests/ tools/` zero diagnostics; `.venv\Scripts\python.exe -m pytest tests/ -q` fully green.
 
 - Commit: `refactor(style): normalize imports, eof newlines, and small style fixes`
 
@@ -149,13 +149,13 @@ General discipline for executors: first read `../../agents/plan-executor.md`; at
 
 
 
-- Input: probe categories `doc-missing-func`(222), `any-no-reason`(42), `except-broad-no-ble001`(15), `ignore-comment`(13 confirmed in yate/tools).
+- Input: probe categories `doc-missing-func`(222), `any-no-reason`(42), `except-broad-no-ble001`(15), `ignore-comment` (13 confirmed in yate/tools).
 
-- Changes: ~40 files. Docstrings per §2.3 prose style (verb-led summary + Sphinx cross-references); Textual overrides (compose/on_mount, etc.) get a one-line responsibility summary; `Any` gets inline reasons; except gets BLE001 reason (do not change control flow).
+- Changes: ~40 files. Docstrings per §2.3 prose style (verb-led summary + Sphinx cross-references); Textual overrides (compose/on_mount, etc.) get a one-line responsibility summary; `Any` gets inline justification; except gets BLE001 justification (no control-flow change).
 
-- Output: categories zeroed.
+- Output: category reaches zero.
 
-- Acceptance: same as Wave A commands + `log`-related architecture cases remain green.
+- Acceptance: same commands as Wave A + `log`-related architecture cases stay green.
 
 - Commit: `docs(style): add docstrings and justification comments across yate and tools`
 
@@ -165,35 +165,35 @@ General discipline for executors: first read `../../agents/plan-executor.md`; at
 
 
 
-- Input: probe categories `doc-missing-test`(137), `backslash-eol`(~37 real continuations in tests), `const-unannotated` in tests (~80), `any-no-reason`/`ignore-comment` tests side.
+- Input: probe categories `doc-missing-test`(137), `backslash-eol` (~37 real continuations within tests), tests' `const-unannotated`(~80), tests side of `any-no-reason`/`ignore-comment`.
 
-- Changes: ~45 test files. Switch continuations to parentheses (parenthesized form for `with` multiple contexts, supported in 3.12); fake methods get a one-line docstring.
+- Changes: ~45 test files. Change continuations to parentheses (use parenthesized form for `with` multiple contexts, supported in 3.12); fake methods get a one-line docstring.
 
-- Output: categories zeroed.
+- Output: category reaches zero.
 
-- Acceptance: same as Wave A commands (pytest must be fully green, zero semantic changes).
+- Acceptance: same commands as Wave A (pytest must be fully green, zero semantic change).
 
 - Commit: `test(style): normalize test style - docstrings, continuations, annotations`
 
 
 
-### Wave D — constant annotations (yate/ + tools/)
+### Wave D — Constant annotations (yate/ + tools/)
 
 
 
-- Input: probe category `const-unannotated` on the yate/tools side (~253).
+- Input: yate/tools side of probe category `const-unannotated` (~253).
 
-- Changes: ~30 files. Add PEP 526 annotations for module-level constants (frozenset[str], dict[str, str], tuple[str, ...], str, etc.); when uncertain, defer to pyright verification; for `_BLOCKED_TS = _blocked_ts_version()` style, align with the function's return type.
+- Changes: ~30 files. Add PEP 526 annotations to module-level constants (frozenset[str], dict[str, str], tuple[str, ...], str, etc.); where inference is uncertain, defer to pyright verification; `_BLOCKED_TS = _blocked_ts_version()`-style aligned to the function's return type.
 
-- Output: category zeroed.
+- Output: category reaches zero.
 
-- Acceptance: same as Wave A commands.
+- Acceptance: same commands as Wave A.
 
 - Commit: `refactor(style): annotate module-level constants`
 
 
 
-### Wrap-up — Main Agent Full Gating and Report
+### Wrap-up — Main agent full gates and report
 
 
 
@@ -201,11 +201,11 @@ General discipline for executors: first read `../../agents/plan-executor.md`; at
 
 - `python -m pytest tests/ -q` (fully green) + `--cov-fail-under=75` coverage gate;
 
-- Smoke test: `.venv\Scripts\python.exe -m yate --version` outputs normally;
+- Smoke: `.venv\Scripts\python.exe -m yate --version` outputs normally;
 
 - Backfill this document with real before/after numbers and deviation records (§V);
 
-- Present the audit report (issue categories, changes made, unhandled special cases) to the user within the session.
+- Present the inspection report (problem categorization, changes made, unfixed special cases) to the user within the session.
 
 
 
@@ -215,15 +215,15 @@ General discipline for executors: first read `../../agents/plan-executor.md`; at
 
 | Risk | Mitigation | Rollback |
 |---|---|---|
-| Adding wrong annotation type introduces pyright diagnostics | Each wave's pyright zero-diagnostic as backstop | Single-wave `git revert` or restore that wave's commit |
-| `\`→parentheses rewrite touches test semantics | Only change continuation form, not the expression; pytest fully green as backstop | Same as above |
-| Import reordering breaks lazy loading | Never touch in-function lazy imports (probe only scans top-level blocks); architecture tests as backstop | Same as above |
-| docstring too wide introduces new line-width violations | Keep within 100 columns when writing; re-check `line-length` with probe after Wave A | Same as above |
-| except comment masks a real silently-swallowed exception | Verify per-location that logging/feedback already exists before adding comment (§II #12 already sampled) | Revert per location |
+| Wrong annotation type introduces pyright diagnostics | Each wave's pyright zero-diagnostic as a safety net | `git revert` the single wave or restore that wave's commit |
+| `\`→parentheses rewrite touches test semantics | Only change continuation form, not the expression; pytest fully green as safety net | Same as above |
+| Import reordering breaks lazy loading | Never touch in-function lazy imports (probe only scans top-level blocks); architecture tests as safety net | Same as above |
+| Over-wide docstrings introduce new line-width violations | Keep to 100 columns when writing; probe recheck `line-length` after Wave A | Same as above |
+| except comments mask genuinely silently-swallowed exceptions | Verify per-site that logging/feedback already exists before adding comments (§II #12 already sampled) | Revert each site individually |
 
 
 
-Branch-level rollback: the whole branch is not merged into master; to discard, just `git worktree remove`.
+Branch-level rollback: the entire branch is not merged into master; to discard, simply `git worktree remove`.
 
 
 
@@ -231,9 +231,9 @@ Branch-level rollback: the whole branch is not merged into master; to discard, j
 
 
 
-- Architecture boundaries (`../../rules/architecture-boundaries.md`) remain in force throughout: this task makes zero behavior changes, and the 22 architecture cases are verified green with pytest each wave;
+- Architecture boundaries (`../../rules/architecture-boundaries.md`) are in effect throughout: this task makes zero behavior changes, and the 22 architecture cases are verified green with pytest each wave;
 
-- Commit conventions follow `../../rules/git-commit-message.md`; commit separately each wave, commit only without pushing.
+- Commit conventions per `../../rules/git-commit-message.md`; each wave committed separately, commit only without pushing.
 
 
 
@@ -245,49 +245,49 @@ Branch-level rollback: the whole branch is not merged into master; to discard, j
 
 
 
-| Wave | Commit | Files | Add/Del | Summary |
+| Wave | Commit | Files | Added/Removed | Summary |
 |---|---|---|---|---|
 | Plan | c5476f8 → da6ba8a | 1 | — | Plan written to disk and revised |
-| A Mechanical micro-fix | eec9572 | 62 | +134/−85 | Import normalization (future/group order/alphabetical order/broken blank lines), EOF newlines, line wrapping, `%`→f-string, lambda→def, module/class docstrings |
+| A mechanical micro-fixes | eec9572 | 62 | +134/−85 | Import normalization (future/group order/alphabetical/stray blank lines), EOF blank line, line-width wrapping, `%`→f-string, lambda→def, module/class docstring |
 | B yate/tools comments | 52b22e3 | 53 | +337/−43 | function/method docstrings 221, `Any` reasons 23, BLE001 reasons 11, ignore reasons 10 |
 | C tests special | feaae60 | 31 | +290/−117 | test docstrings 125, `\` continuation to parentheses ~40, constant annotations 54, `Any` 8, ignore reasons 6 |
 | D constant annotations | 3a4d7da | 54 | +300/−284 | 281 module-level constants PEP 526 annotations; `emulator.py`'s RGB converted to PEP 695 `type RGB = tuple[int, int, int]` |
 
 
 
-Midway, a user instruction "merge master into current branch" was inserted (merge commit `6e8d20a`, no conflicts); the four waves continued on the merged baseline.
+Mid-execution user instruction "merge master into current branch" was inserted (merge commit `6e8d20a`, no conflicts); the four waves continued on the post-merge baseline.
 
 
 
-### 7.2 Gate Final State
+### 7.2 Final Gate State
 
 
 
-- Probe recheck: all fixable categories zeroed (4 import categories, future, EOF, line-width, `%`, lambda, doc-missing-module/class/func/test, const-unannotated, any-no-reason, except-broad-no-ble001, real continuation violations);
+- Probe recheck: all fixable categories reached zero (4 import categories, future, EOF, line-width, `%`, lambda, doc-missing-module/class/func/test, const-unannotated, any-no-reason, except-broad-no-ble001, real continuation violations);
 
-- Kept categories final state: `print-call` 77 (CLI output/crash reports), `ignore-comment` 19 (13 in yate/tools + 6 in tests, all reason comments confirmed/completed), `func-naming` 9 (win32 registry and tree-sitter API mocks mirroring the mocked API), `type-checking` 2 (test_architecture.py docstring text false positive), `backslash-eol` 1 (test_cli.py `"""\` triple-quoted string start, backslash is string semantics);
+- Retained categories final state: `print-call` 77 (CLI output/crash reports), `ignore-comment` 19 (13 in yate/tools + 6 in tests, all with confirmed/completed reason comments), `func-naming` 9 (win32 registry and tree-sitter API mocks mirroring the mocked APIs), `type-checking` 2 (test_architecture.py docstring text false positive), `backslash-eol` 1 (test_cli.py `"""\` triple-quoted string start, backslash belongs to string semantics);
 
 - pyright strict: `0 errors, 0 warnings, 0 informations`;
 
 - pytest: fully green, coverage 79.06% (threshold 75%, TOTAL 15970 stmts / 3462 miss; low coverage concentrated in tools/smoke_test scenarios and win32 drivers, a pre-existing fact not a regression from this work);
 
-- Smoke test: `python -m yate --version` → `yate 0.2.6 — yet another terminal editor (Textual based)`.
+- Smoke: `python -m yate --version` → `yate 0.2.6 — yet another terminal editor (Textual based)`.
 
 
 
-### 7.3 Deviation Records
+### 7.3 Deviation Log
 
 
 
-1. **4 "truly silent" excepts ruled as explicitly silent** (manual.py×2, terminal.py, logs.py): verified all are in-design best-effort fallbacks (render failure falls back to empty text, teardown best-effort, faulthandler backstop), do not change control flow, per Zen "errors should never pass silently — unless explicitly silenced" add `# noqa: BLE001 - <reason>` annotation;
+1. **4 "genuinely silent" except clauses ruled as explicitly silenced** (manual.py×2, terminal.py, logs.py): verified to all be in-design best-effort fallbacks (render failure falls back to empty text, teardown best-effort, faulthandler safety net), no control-flow change; per the Zen "errors should never pass silently — unless explicitly silenced", added `# noqa: BLE001 - <reason>` annotations;
 
-2. **Some constant annotation types aligned to measured reality**: `_THEME_FIXTURES: tuple[object, ...]`, `_FUZZ_KEYS: Sequence[str]`, `_BACK` / `_BAR` / `REMOTE` annotated by actual type, not the narrow types preset in the plan;
+2. **Some constant annotation types aligned to actual measurement**: `_THEME_FIXTURES: tuple[object, ...]`, `_FUZZ_KEYS: Sequence[str]`, `_BACK` / `_BAR` / `REMOTE` annotated by actual type, not the narrow types preset by the plan;
 
-3. **Wave D introduced 3 over-long annotation line regressions** (regex_backend.py `_PY_CONSTANTS`, commandline.py `MESSAGE_COLORS`, gitee.py `_SCP_RE` split into two implicitly-concatenated raw strings), line-wrapping fix zeroed then committed with Wave D;
+3. **Wave D introduced 3 over-long annotation line regressions** (regex_backend.py `_PY_CONSTANTS`, commandline.py `MESSAGE_COLORS`, gitee.py `_SCP_RE` split into two implicitly-concatenated raw strings), fixed by line wrapping and included in the Wave D commit after returning to zero;
 
-4. **Subagent omissions and main-agent unpacking oversights**: Wave B missed buffer.py:701 `paste` docstring, Wave C missed test_workspace_filter.py:36 `list_names` docstring (subagent omissions), test_lsp.py:29 `PY_CONFIG` annotation and test_pty_proc.py `Any` annotation (main-agent unpacking oversight) — all filled in by the main agent during each wave's end-of-wave probe recheck;
+4. **Subagent omissions and unpacking oversights**: Wave B missed buffer.py:701 `paste` docstring, Wave C missed test_workspace_filter.py:36 `list_names` docstring (subagent omissions), test_lsp.py:29 `PY_CONFIG` annotation and test_pty_proc.py's `Any` annotation (main-agent unpacking oversight) — all filled in by the main agent in the end-of-wave probe recheck;
 
-5. **Commit discipline**: commit separately each wave, never pushed throughout.
+5. **Commit discipline**: each wave committed separately, nothing pushed throughout.
 
 
 
@@ -295,7 +295,7 @@ Midway, a user instruction "merge master into current branch" was inserted (merg
 
 
 
-Executors can copy the script below to Temp and run it with .venv\Scripts\python.exe to reproduce the precise file:line-number list for each category.
+The executor copies the script below to Temp and runs it with .venv\Scripts\python.exe to reproduce the precise file:line lists for each category.
 
 
 
@@ -333,7 +333,7 @@ from pathlib import Path
 
 
 
-ROOT = Path(r"D:\Programming\yate-py-style-audit")
+ROOT = Path(r"<worktree>")
 
 TARGET_DIRS = [ROOT / "yate", ROOT / "tools", ROOT / "tests"]
 
@@ -431,8 +431,6 @@ def classify_top(module: str) -> str:
 
 
 
-
-
 def start_line(stmt: ast.stmt) -> int:
 
     decs = getattr(stmt, "decorator_list", [])
@@ -452,8 +450,6 @@ def start_line(stmt: ast.stmt) -> int:
 def end_line(stmt: ast.stmt) -> int:
 
     return stmt.end_lineno if stmt.end_lineno is not None else stmt.lineno
-
-
 
 
 
@@ -584,6 +580,8 @@ def check_import_block(tree: ast.Module, path: Path) -> None:
         prev_group, prev_key, prev_straight = g, key, straight
 
         prev_end = s.end_lineno or s.lineno
+
+
 
 
 

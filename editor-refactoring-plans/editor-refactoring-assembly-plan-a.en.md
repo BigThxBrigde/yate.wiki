@@ -1,24 +1,18 @@
 # plan_A — Assembly Factory-ization (Wave 1)
 
+> **Implementation status**: ✅ Implemented — 2026-10-05 full verification: documentation self-statement is consistent with code artifacts.
 
-
-## Goal
-
-`Editor.__init__` (editor.py:88-207, 120 lines of concentrated assembly) is split into module-level factory functions, leaving the constructor with only
+`Editor.__init__` (editor.py:88-207, 120 lines of centralized assembly) is split into module-level factory functions; the constructor retains only
 
 "parameter reception + sequential calls". Direct implementation of review issue 5.
 
+## Changed Files (exclusive)
 
-
-## Files Changed (Exclusive)
-
-- `yate/editor.py` — this file only
-
-
+- `yate/editor.py` —— only this single file
 
 ## Implementation
 
-1. Add **class-level annotation declarations** (no assigned values, no TYPE_CHECKING) at the top of the `Editor` class body: `session` /
+1. Add **class-level annotation declarations** at the top of the `Editor` class body (no assigned values, no TYPE_CHECKING): `session` /
 
    `workspace` / `lsp` / `keymaps` / `actions` / `commands` / `extension_api` /
 
@@ -28,41 +22,39 @@
 
    `sidebar` / `sidebar_head` / `editor_col` / `panes` / `pane_host` / `completion`.
 
-   (Rationale: once attributes are assigned by module-level functions, pyright strict no longer infers instance attributes from assignments inside methods.)
+   (Reason: after attributes are assigned by module-level functions, pyright strict no longer infers instance attributes from assignments inside functions.)
 
-2. Add module-level private factories (signatures all take `ed: Editor` explicitly, no hidden self):
+2. Add module-level private factories (signatures uniformly take `ed: Editor` passed explicitly, not using hidden self):
 
    - `_build_models(ed, keymap: str | None) -> None` — session / workspace / lsp /
 
-     keymaps / registries / extension_api / extension_loader / key_ui (original lines 112-143).
+     keymaps / registries / extension_api / extension_loader / key_ui (originally lines 112-143).
 
-     `on_closed=self._lsp_documents_closed` and `on_event=self._on_lsp_event` stay as-is
+     `on_closed=self._lsp_documents_closed`, `on_event=self._on_lsp_event` remain as-is
 
-     (to be reconnected only in Wave B).
+     (re-wiring deferred to Wave B).
 
    - `_build_widgets(ed) -> None` — prompt_bar / tabbar / breadcrumbs /
 
      completion_popup / terminal_panel / explorer_tree / status_bar / three containers
 
-     (original lines 145-174). All callbacks are bound methods of ed, stored but not called during construction — safe.
+     (originally lines 145-174). Callbacks are all bound methods of ed; only stored, not invoked, at construction time — safe.
 
-   - `_build_pane_stack(ed) -> None` — panes / pane_host / completion (original lines 188-207).
+   - `_build_pane_stack(ed) -> None` — panes / pane_host / completion (originally lines 188-207).
 
-3. `__init__` converges to: parameter and state fields (app/config/ext_files/ext_dirs/_mounted/
+3. `__init__` is reduced to: parameters and state fields (app/config/ext_files/ext_dirs/_mounted/
 
    _window_pending/startup_readonly/_ext_messages) → `_open_startup_target(ed, target)`
 
-   (original lines 176-185: target opening + empty buffer seeding, extracted into a third factory) → `_build_models` →
+   (originally lines 176-185 target opening + empty buffer seeding, extracted as the third factory) → `_build_models` →
 
-   `_build_widgets` → `_build_pane_stack`, about 25 lines in total.
+   `_build_widgets` → `_build_pane_stack`, about 25 lines total.
 
-4. Keep the original construction order unchanged (models → widgets → target → panes; the current semantics where target depends on widgets:
+4. Keep the original construction order unchanged (models → widgets → target → panes; the target depends on the post-widgets
 
-   `_open_target` only uses workspace/session, the explorer_visible determination is unchanged).
+   current semantics: `_open_target` only uses workspace/session, explorer_visible determination unchanged).
 
-   During implementation, move lines one by one in the existing order; do not reorder.
-
-
+   When implementing, move line by line in the existing order — do not reorder.
 
 ## Output / Acceptance
 
@@ -78,10 +70,8 @@
 
 ```
 
-- `__init__` ≤ 30 lines; zero diff in the tests/ directory; all 20 architecture test cases green.
-
-
+- `__init__` ≤ 30 lines; tests/ directory zero diff; architecture tests 20 cases all green.
 
 ## Rollback
 
-This wave is committed separately; `git revert` returns to the baseline.
+This wave is committed separately; `git revert` returns to baseline.

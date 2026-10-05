@@ -1,8 +1,8 @@
-# remove-inline-default-css plan-a: process-level cache for load_tcss (wave-1)
+# remove-inline-default-css plan-a: load_tcss process-level caching (wave-1)
 
 
 
-> See [overview.md](overview.md) for the master plan. Exclusive files: `yate/paths.py`, `pyproject.toml`.
+> **Implementation status**: ✅ Implemented — 2026-10-05 full verification: document self-description is consistent with code artifacts.
 
 
 
@@ -10,9 +10,9 @@
 
 
 
-`yate.paths.load_tcss` satisfies point 3 of the issue — "load only once, fetch from memory on consumption":
+`yate.paths.load_tcss` satisfies point 3 of the issue, "load only once, fetch from memory at consumption time":
 
-Each stylesheet is read from disk at most once per process; repeated calls return the same in-memory string.
+Each stylesheet is read from disk at most once per process; repeated calls return the same string in memory.
 
 
 
@@ -24,7 +24,7 @@ Each stylesheet is read from disk at most once per process; repeated calls retur
 
 
 
-- Import section (stdlib group, alphabetical) — add:
+- Import block (stdlib group, alphabetical order) adds:
 
 
 
@@ -36,7 +36,7 @@ Each stylesheet is read from disk at most once per process; repeated calls retur
 
 
 
-- `load_tcss` (`yate/paths.py:54`) — add decorator; signature and fail-fast behavior unchanged:
+- `load_tcss` (`yate/paths.py:54`) gains a decorator; signature and fail-fast behavior unchanged:
 
 
 
@@ -50,19 +50,19 @@ Each stylesheet is read from disk at most once per process; repeated calls retur
 
 
 
-- `load_tcss` docstring — two updates:
+- Two updates to the `load_tcss` docstring:
 
-  - *name* description: change from "the shell's `app.tcss` + the screensaver's `screensaver.tcss`"
+  - The *name* description changes from "the shell's `app.tcss` + the screensaver's `screensaver.tcss`"
 
     to "`app.tcss` (shell) + one `<class>.tcss` per widget class (component styles)";
 
-  - Append a caching-semantics sentence: Results are cached in-process — each stylesheet is
+  - Append a sentence on caching semantics: Results are cached in-process — each stylesheet is
 
     read from disk at most once per Python process; later calls are served
 
     from memory (exceptions are not cached; missing resources fail-fast every time).
 
-- Module docstring (`yate/paths.py:13-19`) — sync the consumer list:
+- The consumer list in the module docstring (`yate/paths.py:13-19`) is synchronized:
 
   "the shell's ``app.tcss`` and the screensaver's ``screensaver.tcss``"
 
@@ -82,7 +82,7 @@ Each stylesheet is read from disk at most once per process; repeated calls retur
 
 
 
-`resources/app.tcss` → `resources/*.tcss` (this comment is illustrative; the mechanism is already hatchling's automatic whole-package collection, so new tcss files need no registration).
+`resources/app.tcss` → `resources/*.tcss` (this comment is illustrative in nature; the mechanism is hatchling's automatic whole-package collection, so new tcss files require no registration).
 
 
 
@@ -90,7 +90,7 @@ Each stylesheet is read from disk at most once per process; repeated calls retur
 
 
 
-None (plan-c lands the guard centrally: `test_load_tcss_returns_cached_string` depends on this plan).
+None (plan-c lands the guard uniformly: `test_load_tcss_returns_cached_string` depends on this plan).
 
 
 
@@ -110,7 +110,7 @@ None (plan-c lands the guard centrally: `test_load_tcss_returns_cached_string` d
 
 Pass criteria: pyright zero diagnostics (exit 0), pytest all green (exit 0).
 
-Also run an import probe (to verify post-decoration behavior is unchanged):
+Also run an import probe (verify behavior unchanged after decoration):
 
 
 
@@ -122,7 +122,7 @@ Also run an import probe (to verify post-decoration behavior is unchanged):
 
 
 
-Expected output `True <char count>`.
+Expected output `True <character count>`.
 
 
 

@@ -21,14 +21,19 @@
   - [diff-tool-plan（Gitee issue IKJC88：FEAT — diff 工具的实现和集成）](diff-tool-plan.zh)
   - [pack 脚本 `--dist` 产物归集选项实施计划](dist-copy-plan.zh)
   - [doc_plans_naming_convention_plan](doc-plans-naming-convention-plan.zh)
+  - [doc-review-sweep 方案（全量文档 review 整理）](doc-review-sweep-plan.zh)
   - [fancy_sym 方案：终端屏保模式（bisqwit mario.cc 风格精灵巡游）](fancy-sym-plan.zh)
   - [fancy-sym 评审问题修复计划（review-fixes）](fancy-sym-review-fixes-plan.zh)
-  - [修复文件夹删除未通知 LSP](fix-folder-deletion-does-not-notify-LSP-plan.zh)
+  - [修复文件夹删除未通知 LSP](fix-folder-deletion-lsp-notify-plan.zh)
   - [全语法高亮输入抖动一次性修复 实施计划](highlight-comment-flicker-plan.zh)
+  - [input-assist 方案（issue IKJMQ2：输入辅助——成对符号自动补全 / 智能跳过 / 成对删除 / 选区包裹 / Python 自动缩进）](input-assist-plan.zh)
+  - [input-assist 评审修复方案（python-code-review skill，2026-10-04）](input-assist-review-fixes-plan.zh)
   - [计划：分层日志增强（issue IKIN1Z）](logging-for-layers-plan.zh)
   - [日志系统实现方案：Python logging 落盘（YATE_TRACE）](logs-impl-plan.zh)
   - [editor_lsp：LSP 支持（autocomplete + diagnostics）实施计划](lsp-support-plan.zh)
   - [Overlay Theme Consistency — Implementation Plan](overlay-theme-consistency-plan.zh)
+  - [yate 计划文档索引（.trae/documents）](overview.zh)
+  - [pack wiki 工具增强方案（issue IKJPEK）](pack-wiki-parallel-translate-plan.zh)
   - [pack-wiki 计划：tools.pack 新增 wiki 生成器（双语项目 Wiki）](pack-wiki-plan.zh)
   - [pack-wiki 评审修复计划（PR #39 AI 队友审查项）](pack-wiki-review-fixes-plan.zh)
   - [path-space-handling-plan（路径空格检测与修复，issue IKJK0B）](path-space-handling-plan.zh)
@@ -70,13 +75,15 @@
   - [yate：yaterc 配置系统 + 严格 pyright 类型检查 + VSCode 风格改版 + keymap 更名 vsc](yaterc-pyright-plan.zh)
 - **计划集**
   - **app-layering-refactoring-plans** — [总纲](app-layering-refactoring-plans/overview.zh)（8 篇）
-  - **code-review-fix-plans**（19 篇）
+  - **code-review-fix-p1-plans** — [总纲](code-review-fix-p1-plans/overview.zh)（8 篇）
+  - **code-review-fix-p2-plans** — [总纲](code-review-fix-p2-plans/overview.zh)（8 篇）
+  - **code-review-fix-plans**（3 篇）
   - **diag-package-sync-plans** — [总纲](diag-package-sync-plans/overview.zh)（3 篇）
   - **diff-tool-plans** — [总纲](diff-tool-plans/overview.zh)（4 篇）
   - **editor-refactoring-plans** — [总纲](editor-refactoring-plans/overview.zh)（6 篇）
   - **editor-split-plans** — [总纲](editor-split-plans/overview.zh)（7 篇）
   - **fancy-sym-plans** — [总纲](fancy-sym-plans/overview.zh)（7 篇）
-  - **keybinding-fix-wt** — [总纲](keybinding-fix-wt/overview.zh)（9 篇）
+  - **keybinding-fix-wt-plans** — [总纲](keybinding-fix-wt-plans/overview.zh)（9 篇）
   - **python-312-upgrade-plans** — [总纲](python-312-upgrade-plans/overview.zh)（6 篇）
   - **remove-inline-default-css-plans** — [总纲](remove-inline-default-css-plans/overview.zh)（4 篇）
   - **theme-layer-refactor-plans** — [总纲](theme-layer-refactor-plans/overview.zh)（5 篇）
@@ -119,5 +126,8 @@
   - [全量 Python 代码评审（python-code-review 技能）— 2026-10-03](2026-10-03-python-code-review.zh)
   - [wiki 翻译进度改动评审（PR !50）](2026-10-03-wiki-translate-progress.zh)
   - [syntax-langs 分支评审（issue IKJLTB 内置语法高亮扩展）— 2026-10-04](2026-10-04-syntax-langs.zh)
+  - [全量文档 review（doc-review-sweep）— 2026-10-05](2026-10-05-doc-review-sweep.zh)
+  - [Gitee PR !54 评审（enh/input-assist 输入辅助，AI 队友审查）— 2026-10-05](2026-10-05-pr54-input-assist-ai-review.zh)
+  - [Gitee PR !56 评审（enh/pack-wiki-parallel，AI 队友审查）— 2026-10-05](2026-10-05-pr56-pack-wiki-parallel-ai-review.zh)
   - [yate Code Review（评审总纲索引）](README.zh)
   - [yate Code Review — 历史问题（早期登记，无日期）](legacy-issues.zh)

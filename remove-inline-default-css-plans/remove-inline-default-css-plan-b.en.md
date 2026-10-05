@@ -1,26 +1,20 @@
-# remove-inline-default-css plan-b: externalize 12 component CSS files into bundled tcss (wave-1)
+# remove-inline-default-css plan-b: Externalize 12 component CSS files as bundled tcss (wave-1)
 
-> See [overview.md](overview.md) for the master plan. Exclusive file list: 12 new `yate/resources/*.tcss`,
+> **Implementation status**: ✅ Implemented — 2026-10-05 full audit: document self-description is consistent with code artifacts.
 
-> 10 `yate/editor_view/*.py`, `.trae/rules/architecture-boundaries.md`.
+> 10 `yate/editor_view/*.py` files, `.trae/rules/architecture-boundaries.md`.
 
-> No overlap with plan-a files; can run in parallel.
+> Does not overlap with plan-a files; can run in parallel.
 
-
-
-## 1. Goal
+## I. Goals
 
 issue points 1 and 2: zero inline CSS literals in py files; each widget class's `DEFAULT_CSS`
 
-changed to `load_tcss("<class>.tcss")`, isomorphically matching the `screensaver.py` precedent
+changed to `load_tcss("<class>.tcss")`, isomorphic to the `screensaver.py` precedent
 
 (`yate/editor_view/screensaver.py:101`).
 
-
-
-## 2. Move mapping table (12 items)
-
-
+## II. Migration mapping table (12 items)
 
 | # | Class | Source (inline block start) | New resource file | Load site |
 |---|---|---|---|---|
@@ -37,21 +31,13 @@ changed to `load_tcss("<class>.tcss")`, isomorphically matching the `screensaver
 | 11 | `TerminalView` | `yate/editor_view/terminal.py:77` | `terminal-view.tcss` | same file |
 | 12 | `TerminalPanel` | `yate/editor_view/terminal.py:389` | `terminal-panel.tcss` | same file |
 
-
-
-## 3. Move rules (mechanical, block by block)
-
-
+## III. Migration rules (mechanical, block-by-block execution)
 
 For each inline block:
 
+1. **tcss file content** = the original string literal with the **4-space class-body indentation removed**,
 
-
-1. **tcss file content** = the original string literal with the **4-space class-body indentation stripped**,
-
-   add a header comment line (to trace ownership, following the `app.tcss` header comment convention):
-
-
+   add a comment line at the file head (to track ownership, following the `app.tcss` header comment convention):
 
    ```css
 
@@ -61,59 +47,43 @@ For each inline block:
 
    ```
 
-   Otherwise **byte-for-byte equivalent**: do not change rules, reorder, or add blank lines.
+   Otherwise **byte-for-byte equivalent**: no rule changes, no reordering, no extra blank lines.
 
 2. **py-side replacement**: literal → `DEFAULT_CSS = load_tcss("<name>.tcss")`;
 
-   add `from yate.paths import load_tcss` to the import section's project group (alphabetical order);
+   add `from yate.paths import load_tcss` to the import section group (alphabetical order);
 
-   if the class originally had a `#:` doc comment (e.g. screensaver.py:98-101 form), keep it and rewrite it to
+   if the class originally had a `#:` explanatory comment (e.g. screensaver.py:98-101 form), keep it and rewrite it to
 
    point to the resource file; if not, do not add one.
 
 3. Importing `yate.paths` is an L0 downward dependency; R3/R4 are unaffected.
 
-
-
-## 4. Documentation sync (R9 line-number references)
-
-
+## IV. Documentation sync (R9 line-number references)
 
 In the R9 entry of `.trae/rules/architecture-boundaries.md`,
 
-change the `DEFAULT_CSS` class selector `StatusBar` at `editor_view/statusbar.py:57`
+the `DEFAULT_CSS` at `editor_view/statusbar.py:57` using the class selector `StatusBar`"
 
-to point to the new resource and summarize the convention:
+changed to point to the new resource and summarize the convention:
 
-
-
-> where `#statusbar` is just a widget id (its style is owned by the component itself:
+> where `#statusbar` is just a widget id (its style is self-contained by the component:
 
 > `yate/resources/status-bar.tcss` — component `DEFAULT_CSS` are all bundled tcss resources,
 
-> loaded via `yate.paths.load_tcss`, issue IKJHPH; the class selector `StatusBar` is unchanged),
+> loaded via `yate.paths.load_tcss`, issue IKJHPH; the class selector `StatusBar` remains unchanged),
 
-> the remaining ids are directly referenced by the shell CSS
+> the remaining ids are all directly referenced by the shell CSS
 
+(keep the rest of the entry text unchanged; line-number references no longer drift from this plan onward.)
 
+## V. New tests
 
-(keep the rest of the entry unchanged; line-number references no longer drift from this plan onward.)
+None (plan-c lands the AST guard; the existing `tests/test_explorer.py:370-379` substring assertion
 
+must still be fully green after this plan completes — it is the equivalence regression for this migration).
 
-
-## 5. New tests
-
-
-
-None (plan-c lands the AST guard; the existing `tests/test_explorer.py:370-379` content substring assertion
-
-must still be fully green after this plan completes — it is the equivalence regression for this move).
-
-
-
-## 6. Acceptance commands (run at worktree root)
-
-
+## VI. Acceptance commands (run at worktree root)
 
 ```powershell
 
@@ -125,20 +95,12 @@ must still be fully green after this plan completes — it is the equivalence re
 
 ```
 
-
-
 - pyright zero diagnostics, pytest all green (exit 0);
-
-- probe verifies the three heaviest dependency-scope classes still load style text containing their own rules;
-
-- full-repo check for leftovers: `DEFAULT_CSS = """` literals under `yate/editor_view/` should be 0
+- probe verifies that the style text loaded by the three heaviest dependency-scope classes still contains their own rules;
+- full-repo check shows no leftovers: `DEFAULT_CSS = """` literals under `yate/editor_view/` should be 0
 
   (plan-c's guard case solidifies this into a permanent assertion).
 
-
-
-## 7. Commit
-
-
+## VII. Commit
 
 `refactor(view): externalize widget DEFAULT_CSS to bundled tcss resources`

@@ -1,328 +1,498 @@
-# Theme Layer Debt Refactoring Plan: Decoupling config from editor_view.theme (N30)
+# Theme Layer Debt Refactor Plan: Decoupling config from editor_view.theme (N30)
 
-> Status: **SP0–SP3 all complete (✅, implemented and backfilled 2026-09-26)**.
-> Source: [code-review-fix-nice-to-have-plan-c.md](../code-review-fix-plans/code-review-fix-nice-to-have-plan-c.md) **N30 (✅)**
-> 「L0 config lazily imports L2 `editor_view.theme` (layering debt)」, decision recorded as
-> 「next time do a refactoring plan: sink it / inject callbacks, pick one + register an architecture rule」.
-> Branch: `issues/refine-arch` (worktree `D:\Programming\yate-refine-arch`, based on master `b599685`).
-> **This directory is the sole planning source for this refactoring**; the hard boundaries on the code
-> side are simultaneously codified in
+
+
+> **Implementation status**: ✅ Implemented —— 2026-10-05 full review: the document's self-description is consistent with the code artifacts.
+
+> Source: [code-review-fix-nice-to-have-plan-c.md](../code-review-fix-plans/code-review-fix-nice-to-have-plan-c.md) **N30（✅）**
+
+> "L0 config lazily imports L2 `editor_view.theme` (layering debt)", with the decision recorded as
+
+> "Do a refactor next time: choose between sinking it down / injecting a callback + registering an architecture rule".
+
+> Branch: `issues/refine-arch` (worktree `<worktree>`, based on master `b599685`).
+
+> **This directory is the sole plan source for this refactor**; the hard boundaries on the code side are simultaneously frozen in
+
 > [`.trae/rules/architecture-boundaries.md`](../../rules/architecture-boundaries.md),
-> guarded by `tests/test_architecture.py`. Execution results are backfilled into each Plan's
-> 「Execution Record」 and this README's §9.
+
+> guarded by `tests/test_architecture.py`. Execution results are backfilled into the "Execution Record" of each Plan and §9 of this README.
+
+
 
 ---
 
-## 1. Problem Definition and Current-State Evidence (measured 2026-09-26)
 
-### 1.1 Violation Site
 
-[yate/config.py](../../../yate/config.py) (an L0 leaf) **lazily imports the L2 component package**
-inside `load_config`:
+## 1. Problem Definition and Current Evidence (measured 2026-09-26)
+
+
+
+### 1.1 Violation Point
+
+
+
+[yate/config.py](../../../yate/config.py) (L0 leaf) **lazily imports L2 component package** inside `load_config`:
+
+
 
 ```python
-# config.py:173-175（current state）
+
+# config.py:173-175（现状）
+
 # Imported lazily: the theme registry lives in the UI package, and the
+
 # config loader must not pull the whole widget stack at import time.
+
 from yate.editor_view import theme as themes
+
 ```
 
-Two upward usages:
 
-| Location | Usage | Notes |
+
+Two upstream usages:
+
+
+
+| Location | Purpose | Description |
 |---|---|---|
-| `config.py:181` | `namespace["register_theme"] = themes.register_theme` | Injected into every yaterc execution namespace so user rc files can register custom themes |
-| `config.py:204` | `themes.load_theme_paths(config.theme_dirs, config.errors)` | After rc loading, loads the theme files declared by `theme_dirs`; must happen before the app applies `theme = "<custom>"` |
+| `config.py:181` | `namespace["register_theme"] = themes.register_theme` | Injected into every yaterc execution namespace, allowing users' rc to register custom themes |
+| `config.py:204` | `themes.load_theme_paths(config.theme_dirs, config.errors)` | After rc loading, loads the theme files declared by `theme_dirs`, must happen before the app applies `theme = "<custom>"` |
+
+
 
 ### 1.2 Why It Is Debt
 
-1. **Dependency direction violation**: L0 is the leaf layer, and the architecture rule requires
-   「no importing upper layers」. config is the only L0→L2 edge in the repo, and because it is written
-   as a lazy in-function import, the existing architecture test (`UI_FREE_FILES` only covers
-   `session.py` / `registries.py`) **cannot detect it**.
-2. **Constrained testability/reusability**: any tool that wants to use `yate.config` standalone
-   (a headless validator, a future CLI subcommand) will, as soon as it calls `load_config`,
-   transitively pull in `textual.color` / `textual.theme` / `rich` / `editor_syntax.tokens`.
-3. **Freeze cost**: it cannot enter the `UI_FREE_FILES` guard, meaning the architecture test is
-   completely unprotected for this file — any future upward import could slip in silently.
+
+
+1. **Dependency-direction violation**: L0 is a leaf layer; the architecture rule requires "do not import upper layers". config is the single L0→L2 edge in the whole repo, and because it is written as an in-function lazy import, the existing architecture test (`UI_FREE_FILES` only covers `session.py` / `registries.py`) **cannot detect it**.
+
+2. **Limited testability/reusability**: any tool that wants to use `yate.config` independently (headless validator, future CLI subcommands) will, once it goes through `load_config`, also pull in `textual.color` / `textual.theme` / `rich` / `editor_syntax.tokens`.
+
+3. **Freezing cost**: it cannot enter the `UI_FREE_FILES` guard, meaning the architecture test has zero defense on this file — any future upward import could silently creep in.
+
+
 
 ### 1.3 Current Dependency Graph
 
-The theme module contains four responsibilities: **Theme model + built-in palettes** (depends on
-`editor_syntax.tokens.SYNTAX_KINDS`, L0, legal), **the registry** (`THEMES` / `active` / `set_theme` /
-`register_theme` / `available`), **the Textual bridge** (`to_textual_theme` / `validate_theme`,
-depends on `textual.color` / `textual.theme`), **theme file loading** (`load_theme_file` /
-`load_theme_paths`), and **unrelated cell geometry utilities**.
+
+
+The theme module contains four responsibilities: **Theme model + built-in palettes** (depends on `editor_syntax.tokens.SYNTAX_KINDS`, L0, legal), **registry** (`THEMES` / `active` / `set_theme` / `register_theme` / `available`), **Textual bridge** (`to_textual_theme` / `validate_theme`, depends on `textual.color` / `textual.theme`), **theme file loading** (`load_theme_file` / `load_theme_paths`) and **unrelated cell geometry utilities**.
+
+
 
 ```mermaid
+
 flowchart TB
-    subgraph L4["L4 shell"]
+
+    subgraph L4["L4 外壳"]
+
         CLI["cli.py"]
+
         APP["app.py"]
+
     end
-    subgraph L3["L3 dispatch"]
+
+    subgraph L3["L3 调度"]
+
         ED["editor.py"]
-        DIAG["diagnostics.py（lazy）"]
-        COMP["completion.py（R11 frozen）"]
-        PCOMP["prompt_completion.py（R11 frozen）"]
+
+        DIAG["diagnostics.py（惰性）"]
+
+        COMP["completion.py（R11 冻结）"]
+
+        PCOMP["prompt_completion.py（R11 冻结）"]
+
     end
-    subgraph L2["L2 components"]
-        THEME["editor_view/theme.py<br/>model+registry+validation+Textual bridge+file loading"]
+
+    subgraph L2["L2 组件"]
+
+        THEME["editor_view/theme.py<br/>模型+注册表+校验+Textual桥+文件加载"]
+
         WIDGETS["editor_view/* widgets"]
+
     end
-    subgraph L0["L0 leaves"]
+
+    subgraph L0["L0 叶子"]
+
         CONFIG["config.py"]
+
         SYN["editor_syntax/tokens.py"]
+
     end
-    CLI -->|"load_theme_paths<br/>default dirs and --theme-dir"| THEME
+
+    CLI -->|"load_theme_paths<br/>默认目录与 --theme-dir"| THEME
+
     APP --> THEME
+
     ED --> THEME
+
     DIAG --> THEME
+
     COMP --> THEME
+
     PCOMP --> THEME
+
     WIDGETS --> THEME
+
     THEME --> SYN
-    CONFIG -.->|"N30 layering debt: lazy import violates direction"| THEME
+
+    CONFIG -.->|"N30 层级债：惰性 import 违反方向"| THEME
+
 ```
 
+
+
 ---
+
+
 
 ## 2. Option Comparison and Decision
 
+
+
 ### 2.1 Candidate Options
 
-| | **Option A: Inject callbacks (recommended)** | **Option B: Sink the theme registry to a leaf** |
+
+
+| | **Option A: Inject callback (recommended)** | **Option B: Sink theme registry down to leaf** |
 |---|---|---|
-| Approach | `load_config` gains two keyword-only `Callable` parameters, supplied by L4 `cli.py` as `theme.register_theme` / `theme.load_theme_paths`; config.py drops its editor_view import | Move the Theme model / registry / file loading to a new leaf module; `editor_view.theme` keeps only the Textual bridge |
-| config-side change | Single-file signature + 2 call-site lines | New module + large-scale import path migration |
-| Behavior preservation | **Byte-for-byte identical** (callbacks are the original functions; call sites and order untouched) | Validation semantics must move with it or re-time (see 2.2); **behavior drift is inevitable** |
-| rc author API | `yate.editor_view.theme` path unchanged; yaterc.example / docs zero changes | Public import paths change or require compatibility re-exports (violates the repo's 「no compatibility layers」 convention) |
-| Blast radius | 1 site in cli.py + ~3–5 test call sites | R11 freeze list, `from . import theme` inside editor_view, architecture test whitelist, all documentation |
-| Architecture guard | `config.py` added to `UI_FREE_FILES` (**outright ban**, stricter than the R11 whitelist) | Still requires a freeze registration (rule that the new leaf must not import textual) + original R11 untouched |
+| Approach | `load_config` adds two keyword-only `Callable` parameters, supplied by L4 `cli.py` with `theme.register_theme` / `theme.load_theme_paths`; config.py removes the import of editor_view | Move the Theme model / registry / file loading into a new leaf module; `editor_view.theme` keeps the Textual bridge |
+| config-side changes | Single-file signature + 2 call sites | New module + large-scale import path migration |
+| Behavior preservation | **Byte-for-byte unchanged** (the callback is the original function, call site and order unchanged) | Validation semantics must migrate or change timing (see 2.2), **inevitable behavior drift** |
+| rc author API | `yate.editor_view.theme` path unchanged, yaterc.example / docs zero change | Public import path changes or needs compatibility re-export (violates repo "no compatibility layer" convention) |
+| Blast radius | cli.py 1 place + ~3–5 test call sites | R11 freeze list, `from . import theme` inside editor_view, architecture test whitelist, all docs |
+| Architecture guard | `config.py` added to `UI_FREE_FILES` (**directly forbidden**, stricter than R11 whitelist) | Still needs to register freeze (new leaf must not import textual rule) + original R11 unchanged |
 
-### 2.2 Rejection Rationale for Option B (Key Evidence)
 
-1. **Textual coupling cannot sink cleanly**: `register_theme` → `validate_theme` uses
-   `TextualColor.parse` for color validity + opacity validation (theme.py:465-531). The text protocol
-   covers hex / `rgb()` / `hsl()` / named colors; reimplementing it in the leaf layer = betting on
-   drift against the Textual version (P2 N14 just paid tuition for exactly this).
-2. **Validation timing drift**: if validation stays in the L2 bridge, errors reported during rc
-   loading (recorded item-by-item in `config.errors`) degrade to a fallback-to-mocha in
-   `to_textual_theme` at app startup (app.py:116-123), worsening the diagnostic experience.
-3. **If the leaf imports textual**: the dependency direction is corrected on paper, but the UI toolkit
-   is still dragged into L0; the 「leaves = pure logic」 layering contract becomes an empty shell,
-   and no real coupling is eliminated.
-4. **`architecture-boundaries.md` R8**: shared state passes concrete objects; config and theme are
-   inherently a 1:1 「config loader → registration function」 relationship, so rule §三.2 suffices
-   with a `Callable` — no need to move modules.
+
+### 2.2 Reasons for Rejecting Option B (key evidence)
+
+
+
+1. **Textual coupling cannot be cleanly sunk**: `register_theme` → `validate_theme` uses `TextualColor.parse` for color legality + opacity validation (theme.py:465-531). The text protocol covers hex / `rgb()` / `hsl()` / named colors; re-implementing it in the leaf layer = betting against Textual's version drift (P2 N14 just paid tuition for exactly this).
+
+2. **Validation timing drift**: if validation stays in the L2 bridge, errors during rc loading (recorded one-by-one in `config.errors`) degrade to app-startup fallback `to_textual_theme` reverting to mocha (app.py:116-123), worsening the diagnostic experience.
+
+3. **If leaf layer imports textual**: the dependency direction is fixed on paper, but the UI toolkit is still dragged into L0 — the layering contract "leaf = pure logic" becomes nominal, and no real coupling is eliminated.
+
+4. **`architecture-boundaries.md` R8**: pass concrete objects for shared state; config and theme are inherently a 1:1 "config loader → register function" relationship, and per rule §三.2 a `Callable` suffices — no need to move modules.
+
+
 
 ### 2.3 Decision
 
-**Option A (inject callbacks)** chosen, with rationale verified clause-by-clause against the
-architecture rules:
+
+
+**Choose Option A (inject callback)**, verified point-by-point against the architecture rules:
+
+
 
 | Rule | Compliance |
 |---|---|
-| R2 (no new Protocols) | ✅ pass concrete functions, no protocol classes |
-| R4 (UI-free modules must not import editor_view) | ✅ config.py goes to zero and is covered by the guard |
-| R8 (1:1 callbacks use `Callable` aliases / `*Ui` records) | ✅ `type` aliases + keyword-only parameters |
-| §三.6 (prefer functions over classes) | ✅ no hooks class, two bare parameters |
-| R11 (completion/prompt_completion frozen) | ✅ untouched; theme stays in L2 |
-| R6 (no TYPE_CHECKING) | ✅ no cross-layer type reference needed (the theme object is opaque to config) |
+| R2 (no new Protocol) | ✅ Pass concrete functions, no protocol class built |
+| R4 (UI-free modules must not import editor_view) | ✅ config.py fully zeroed out, and brought under the guard |
+| R8 (1:1 callback uses `Callable` alias / `*Ui` record) | ✅ `type` alias + keyword-only parameter |
+| §三.6 (use functions instead of building classes when possible) | ✅ No hooks class built, two bare parameters |
+| R11 (completion/prompt_completion frozen) | ✅ Untouched, theme stays in L2 |
+| R6 (no TYPE_CHECKING) | ✅ No cross-layer type reference needed (theme object is opaque to config) |
 
-Four-trait self-assessment: **robustness** (when hooks default to None, a `register_theme` NameError
-inside rc still goes through the existing per-file error recording without crashing);
-**maintainability** (the L0→L2 edge drops to zero and regressions are caught by the architecture test);
-**performance** (the config module can be imported standalone; headless scenarios no longer drag in
-the UI stack; production process weight unchanged); **extensibility** (callback parameters are the
-standard seam for injecting future rc-helper capabilities, without introducing a global registry point).
+
+
+Four-attribute self-assessment: **Robustness** (when hooks are absent, `register_theme` in rc raising NameError still goes through the existing per-file error record, no crash); **Maintainability** (L0→L2 edge zeroed and intercepted by architecture test against regression); **Performance** (config module can be imported independently, headless scenarios no longer drag in the UI stack; production process weight unchanged); **Extensibility** (the callback parameter is the standard seam for injecting rc assistant capabilities in the future, introducing no global registration point).
+
+
 
 ### 2.4 Target Architecture
 
+
+
 ```mermaid
+
 flowchart TB
-    subgraph L4["L4 shell"]
+
+    subgraph L4["L4 外壳"]
+
         CLI["cli.py"]
+
     end
-    subgraph L0["L0 leaves"]
-        CONFIG["config.py<br/>zero UI imports, guarded by UI_FREE_FILES"]
+
+    subgraph L0["L0 叶子"]
+
+        CONFIG["config.py<br/>零 UI import，受 UI_FREE_FILES 守卫"]
+
         SYN["editor_syntax/tokens.py"]
+
     end
-    subgraph L2["L2 components"]
-        THEME["editor_view/theme.py<br/>registry/validation/Textual bridge/file loading（stays in place）"]
+
+    subgraph L2["L2 组件"]
+
+        THEME["editor_view/theme.py<br/>注册表/校验/Textual桥/文件加载（原地不动）"]
+
     end
-    CLI -->|"load_theme_paths（default dirs / --theme-dir）"| THEME
+
+    CLI -->|"load_theme_paths（默认目录 / --theme-dir）"| THEME
+
     THEME --> SYN
-    CLI ==>|"constructor-time injected Callables：<br/>register_theme / load_theme_paths"| CONFIG
-    CONFIG -.->|"eliminated: no longer imports"| THEME
+
+    CLI ==>|"构造期注入 Callable：<br/>register_theme / load_theme_paths"| CONFIG
+
+    CONFIG -.->|"已消除：不再 import"| THEME
+
     linkStyle 3 stroke:#c00,stroke-width:2px,stroke-dasharray: 4 4
+
 ```
+
+
 
 ### 2.5 Target Startup Sequence
 
+
+
 ```mermaid
+
 sequenceDiagram
+
     participant C as cli.py（L4）
+
     participant T as editor_view.theme（L2）
+
     participant K as config.load_config（L0）
-    participant R as yaterc（user code）
+
+    participant R as yaterc（用户代码）
+
     C->>T: load_theme_paths(cwd/themes, ~/.yate/themes)
+
     C->>K: load_config(rc_paths, register_theme=T.register_theme,<br/>load_theme_paths=T.load_theme_paths)
-    loop for each rc file
+
+    loop 每个 rc 文件
+
         K->>R: exec(source, namespace)
-        R->>T: register_theme(theme)（via injected callback, semantics unchanged）
+
+        R->>T: register_theme(theme)（经注入回调，语义不变）
+
     end
-    K->>T: load_theme_paths(config.theme_dirs, errors)（via injected callback, same position）
+
+    K->>T: load_theme_paths(config.theme_dirs, errors)（经注入回调，位置不变）
+
     K-->>C: YateConfig
-    C->>T: load_theme_paths（after --theme-dir expansion）
-    Note over C,T: afterwards as before: tracing.configure → start app → set_theme / to_textual_theme
+
+    C->>T: load_theme_paths(--theme-dir 展开后)
+
+    Note over C,T: 之后照旧：tracing.configure → 启动 app → set_theme / to_textual_theme
+
 ```
+
+
 
 ---
 
-## 3. Interface Design (Option A Landing Shape)
 
-### 3.1 New config.py Signature
+
+## 3. Interface Design (Option A Implementation Form)
+
+
+
+### 3.1 config.py New Signature
+
+
 
 ```python
+
 from collections.abc import Callable
 
+
+
 #: Callback injected as ``register_theme`` into every yaterc namespace.  The
+
 #: theme object travels opaquely: L0 config must not know the Theme type
+
 #: (that import is exactly the N30 layering debt), hence ``Any`` here.
+
 type ThemeRegistrar = Callable[[Any], None]
 
+
+
 #: Callback loading one batch of rc-declared theme files/directories; same
+
 #: contract as :func:`editor_view.theme.load_theme_paths` (problems are
+
 #: appended to *errors*, never raised).
+
 type ThemeDirLoader = Callable[[list[Path], list[str]], None]
 
 
+
+
+
 def load_config(
+
     paths: list[Path],
+
     *,
+
     register_theme: ThemeRegistrar | None = None,
+
     load_theme_paths: ThemeDirLoader | None = None,
+
 ) -> YateConfig:
+
 ```
 
-(`Any` follows the coding style §3.3 with a rationale comment; the `type` statement is the PEP 695
-standard form for new code.)
+
+
+(`Any` carries a reason annotation per coding style §3.3; the `type` statement is the PEP 695 standard form for new code.)
+
+
 
 ### 3.2 Behavior Contract
 
-| Scenario | Injected callbacks (production / theme-related tests) | Default `None` (headless / general tests) |
-|---|---|---|
-| rc calls `register_theme(...)` | Original semantics: registered into the process-level registry; invalid themes raise ValueError recorded into `config.errors` | Namespace lacks the name → NameError recorded into `config.errors`, **remaining rc files keep executing** (reusing the existing per-file fault tolerance) |
-| rc declares `theme_dirs` | Original semantics: loaded at the original position before `load_config` returns, errors appended to `config.errors` | `config.theme_dirs` extracted as usual, **not loaded** (loading is the injector's responsibility, declared in the docstring) |
-| Loading order | Default dirs → rc theme_dirs → `--theme-dir`, byte-for-byte identical to the current state | — |
 
-### 3.3 cli.py Call Site (Sole Production Caller)
+
+| Scenario | Injected callback (production / theme-related tests) | Default `None` (headless / general tests) |
+|---|---|---|
+| rc calls `register_theme(...)` | Original semantics: register into process-level registry; illegal theme ValueError recorded in `config.errors` | Name not in namespace → NameError recorded in `config.errors`, **remaining rc continues executing** (reuses existing per-file fault tolerance) |
+| rc declares `theme_dirs` | Original semantics: loaded at the original position before `load_config` returns, errors appended to `config.errors` | `config.theme_dirs` still extracted normally, **not loaded** (loading is the injector's responsibility, declared in docstring) |
+| Load order | default dir → rc theme_dirs → `--theme-dir`, byte-for-byte identical to current | — |
+
+
+
+### 3.3 cli.py Call Site (sole production caller)
+
+
 
 ```python
+
 config = load_config(
+
     rc_paths,
+
     register_theme=theme_mod.register_theme,
+
     load_theme_paths=theme_mod.load_theme_paths,
+
 )
+
 ```
+
+
 
 ### 3.4 Exclusive File Domain (SP1)
 
-| File | Nature of Change |
+
+
+| File | Nature of change |
 |---|---|
-| `yate/config.py` | Add 2 `type` aliases, signature, remove lazy import and direct calls, docstring update (module header's 「one injected helper」 wording updated in sync) |
+| `yate/config.py` | Add 2 `type` aliases, signature, remove lazy import and direct calls, update docstring (module header "one injected helper" wording changed in sync) |
 | `yate/cli.py` | Only one call site at line 264 |
-| `tests/test_config.py` | `_load` helper gains optional passthrough; cases depending on injected names / theme_dirs loading receive real callbacks (see [Plan SP1](theme-layer-refactor-decouple-plan-b.md) §4 audit patch table) |
-| `tests/test_app_textual.py`, `tests/test_diagnostics.py` | Only re-check their own `load_config(` call sites (1026 / 32 / 34 / 256); add callbacks if theme-related |
-| `tests/test_architecture.py` | **SP2** domain, untouched in SP1 |
+| `tests/test_config.py` | `_load` helper gains optional pass-through; cases depending on injection name / theme_dirs loading pass real callbacks (see [Plan SP1](theme-layer-refactor-decouple-plan-b.md) §4 audit-fix table) |
+| `tests/test_app_textual.py`, `tests/test_diagnostics.py` | Only review their respective `load_config(` call sites (1026 / 32 / 34 / 256); supply callback if theme-related |
+| `tests/test_architecture.py` | **SP2** domain, not touched by SP1 |
+
+
 
 ---
 
+
+
 ## 4. Step Overview and Dependencies
 
+
+
 ```mermaid
+
 flowchart LR
-    SP0["SP0 environment/baseline<br/>S0.1 → S0.2"] --> SP1["SP1 decouple+tests<br/>S1.1 → … → S1.9（serial）"]
-    SP1 --> SP2["SP2 guard+docs<br/>S2.1 → S2.2 → S2.3；<br/>S2.4/S2.5/S2.6 parallelizable"]
-    SP2 --> SP3["SP3 gates+backfill+commit<br/>S3.1 → S3.2 → S3.3"]
+
+    SP0["SP0 环境/基线<br/>S0.1 → S0.2"] --> SP1["SP1 解耦+测试<br/>S1.1 → … → S1.9（串行）"]
+
+    SP1 --> SP2["SP2 守卫+文档<br/>S2.1 → S2.2 → S2.3；<br/>S2.4/S2.5/S2.6 可并行"]
+
+    SP2 --> SP3["SP3 门禁+回填+提交<br/>S3.1 → S3.2 → S3.3"]
+
 ```
 
-- Serial main line SP0 → SP1 → SP2 → SP3, with hard dependencies between phases: the architecture
-  guard must be layered on top of the decoupling; doc backfills must cite measured numbers;
-  the commit must come after the full gates.
-- Parallelizable points: S2.4 / S2.5 / S2.6 are three pure-doc steps with no mutual dependencies
-  and can run in parallel (including sub-agent parallelism, with mutually exclusive file domains);
-  gates and commit are handled solely by the main agent.
 
-## 5. Plan Index (executed in order; run gates at the end of each Plan)
+
+- Serial main line SP0 → SP1 → SP2 → SP3, with hard dependencies between stages: the architecture guard must come after decoupling; doc backfill must cite measured numbers; commit must come after the full gate.
+
+- Parallelizable points: S2.4 / S2.5 / S2.6 are three pure-doc items with no mutual dependency, can run in parallel (including subagent parallelism, file domains mutually exclusive); the gate and commit are consolidated by the main agent.
+
+
+
+## 5. Plan Index (execute in order, run the gate at the end of each Plan)
+
+
 
 | # | Document | Content | Status |
 |---|---|---|---|
-| SP0 | [theme-layer-refactor-baseline-plan-a.md](theme-layer-refactor-baseline-plan-a.md) | **Environment prep**: worktree venv + four baseline gates archived | ✅ |
-| SP1 | [theme-layer-refactor-decouple-plan-b.md](theme-layer-refactor-decouple-plan-b.md) | **config decoupling**: aliases + signature + implementation + cli injection + call-site audit + legacy patches + 2 new test cases (test list in §4) | ✅ |
-| SP2 | [theme-layer-refactor-guard-docs-plan-c.md](theme-layer-refactor-guard-docs-plan-c.md) | **Architecture guard**: `UI_FREE_FILES` expansion + negative validation + backfill of four rule/ledger documents | ✅ |
-| SP3 | [theme-layer-refactor-gate-commit-plan-d.md](theme-layer-refactor-gate-commit-plan-d.md) | **Wrap-up**: two rounds of full gates + calibration record backfill + commit | ✅ |
+| SP0 | [theme-layer-refactor-baseline-plan-a.md](theme-layer-refactor-baseline-plan-a.md) | **Environment prep**: worktree venv + four baseline gate records | ✅ |
+| SP1 | [theme-layer-refactor-decouple-plan-b.md](theme-layer-refactor-decouple-plan-b.md) | **config decoupling**: alias + signature + implementation + cli injection + call-site audit + existing-fix + 2 new cases (with test checklist §4) | ✅ |
+| SP2 | [theme-layer-refactor-guard-docs-plan-c.md](theme-layer-refactor-guard-docs-plan-c.md) | **Architecture guard**: `UI_FREE_FILES` expansion + negative verification + four rule/ledger doc backfills | ✅ |
+| SP3 | [theme-layer-refactor-gate-commit-plan-d.md](theme-layer-refactor-gate-commit-plan-d.md) | **Wrap-up**: full gate two rounds + calibration-record backfill + commit | ✅ |
 
-## 6. Gate Commands (Windows PowerShell, run from the worktree root)
+
+
+## 6. Gate Commands (Windows PowerShell, run from worktree root)
+
+
 
 ```powershell
+
 .venv\Scripts\python.exe -m pyright yate/ tests/ tools/
+
 .venv\Scripts\python.exe -m pytest tests/ -q
+
 .venv\Scripts\python.exe -m tools.smoke_test run --fail-only
+
 ```
 
-The unified thresholds match P0/P2: **pyright repo-wide zero diagnostics, pytest all green
-(two runs at wrap-up to guard against timing flakiness), smoke tests all green**.
+
+
+Unified threshold same as P0/P2: **pyright zero diagnostics repo-wide, pytest all green (run two rounds at wrap-up to guard against timing flakiness), smoke all green**.
+
+
 
 ## 7. Risks and Rollback
 
+
+
 | Risk | Mitigation |
 |---|---|
-| Missed test call sites → hooks=None silently skips theme loading, assertion failures or false greens | S1.5 repo-wide `load_config\(` audit checklist checked point-by-point (audit table in [Plan SP1](theme-layer-refactor-decouple-plan-b.md) §4) |
-| Future callers forget to pass hooks, `register_theme` stops working | Failure signal is non-silent (NameError recorded into `config.errors`); S1.8 new guard case anchors that semantics; docstring states it explicitly |
-| Loading order drift | Callback calls stay at their original positions (before `_extract_options`); theme-related unit tests + smoke coverage |
-| Type weakening introduced by the `Any` parameter | Only one site, `ThemeRegistrar`, with a rationale comment; pyright strict repo-wide gate as backstop |
-| Rollback | Two independent commits can be reverted individually; no data / format / API migration, rc users unaffected |
+| Missed test call site → hooks=None silently skips theme loading, assertion fails or falsely green | S1.5 full-repo `load_config\(` audit checklist verified point-by-point (audit table in [Plan SP1](theme-layer-refactor-decouple-plan-b.md) §4) |
+| Future caller forgets to pass hook, `register_theme` ineffective | Failure signal is non-silent (NameError recorded in `config.errors`); S1.8 new guard case anchors this semantics; docstring declares explicitly |
+| Load-order drift | Callback call kept at original position (before `_extract_options`); theme-related unit tests + smoke coverage |
+| `Any` parameter introduces type weakening | Only one place, `ThemeRegistrar`, with reason annotation; pyright strict repo-wide gate as backstop |
+| Rollback | Two independent commits revert cleanly; no data / format / API migration, rc users zero awareness |
 
-**Explicit non-goals**: N8 (kitty CSI-u, handled under `issues/keybinding-fix-wt`); moving the cell
-geometry utilities out of theme.py (pure cohesion optimization, R11 freeze surface unchanged, YAGNI);
-any relocation of `editor_view/theme.py` module content.
+
+
+**Explicit non-goals**: N8 (kitty CSI-u, handled under `issues/keybinding-fix-wt`); moving cell geometry utilities out of theme.py (pure cohesion optimization, R11 freeze surface unchanged, YAGNI); any moving of `editor_view/theme.py` module contents.
+
+
 
 ## 8. Pre-Delivery Self-Check List
 
-- [x] Zero `yate.editor_view` imports in L0 (`UI_FREE_FILES` guard + negative validation passed)
+
+
+- [x] L0 has no `yate.editor_view` import (`UI_FREE_FILES` guard + negative verification pass)
 - [x] No new `Protocol` / `TYPE_CHECKING` / `*Host` / `*Ops` naming
-- [x] pyright repo-wide 0 diagnostics, pytest all green (two rounds), smoke all green
-- [x] architecture-boundaries.md / app-layering README / P2 ledger / review.md consistent across all four documents
-- [x] Behavior contract byte-for-byte unchanged (loading order, error messages, rc API zero changes)
+- [x] pyright 0 diagnostics repo-wide, pytest all green (two rounds), smoke all green
+- [x] architecture-boundaries.md / app-layering README / P2 ledger / review.md four docs consistent
+- [x] Behavior contract byte-for-byte unchanged (load order, error messages, rc API zero change)
 
-## 9. Calibration Records (Backfill Area)
 
-- 2026-09-26 plan refinement: SP0–SP3 broken into **19 executable steps** (S0.1–S3.3, inside each
-  Plan file), codifying 2 new tests and a 5-row legacy audit patch table
-  ([Plan SP1](theme-layer-refactor-decouple-plan-b.md) §4),
-  plus the step dependency graph (§4) and parallelizability notes.
-- Reference baseline (same-code main workspace, measured 2026-09-26; SP0 must re-measure in the
-  worktree as authoritative): pyright repo-wide 0 errors; pytest full run 1231 collected /
-  7 skipped / exit 0; smoke 88/88 scenarios · 917/917 checks · exit 0.
-- 2026-09-26 **implementation complete** (all 19 steps done; per-Plan execution records in each file):
-  - **SP0**: worktree venv (`.[dev,ts]` — `ts` factually required by the pyright/test baseline,
-    deviation recorded); baseline: architecture 13 passed · pyright 0/0/0 · pytest 1216+7 skipped
-    exit 0 · smoke 88/88 · 917/917.
-  - **SP1**: config.py drops `editor_view` imports to zero (PEP 695 aliases + keyword-only callbacks),
-    injected at cli.py:266; 38 call sites audited — 8 received real callbacks, the rest N/A
-    (including the test_cli.py line estimated in the plan, re-classified as N/A after verification);
-    2 new headless contract cases added. Focused gates: test_config 73 passed, pyright 0,
-    full run 1218+7 exit 0. Commit `bd1c2cf`.
-  - **SP2**: `UI_FREE_FILES` absorbs config.py; **negative validation** — temporarily re-adding the
-    import makes `test_keymaps_services_and_models_stay_ui_free` FAIL (assertion pinpointing
-    (config.py, 'yate.editor_view')), 13 passed after restoration; four documents backfilled
-    (rules R4/§四/§六, app-layering README §11, P2 ledger, review.md). Commit `066ae12`.
-  - **SP3**: two rounds of full gates 1218+7 skipped exit 0 (183.72s / 173.45s, zero flakiness) +
-    pyright 0/0/0 + smoke 88/88 · 917/917 exit 0; the only delta vs baseline is collected +2, as expected.
-- **Deviations**: ① the dependency group needs `.[dev,ts]` — **fixed (same day)**: the `dev` extras
-  merged into the full `ts` group (pyproject notes 「keep in sync」), so a bare `.[dev]` install now
-  satisfies the pyright repo-wide gate; verified with reinstall + pyright 0/0/0; ② pytest gates
-  unified as `-o addopts= -q` (addopts stacking swallowed the summary line); ③ the planned two commits
-  changed per user instruction to commit at the end of each SP (content and file domains unchanged).
+
+## 9. Calibration Record (backfill area)
+
+
+
+- 2026-09-26 plan refinement: SP0–SP3 split into **19 executable steps** (S0.1–S3.3, within each Plan file), froze 2 new tests and the 5-row existing audit-fix table ([Plan SP1](theme-layer-refactor-decouple-plan-b.md) §4), added the step dependency graph (§4) and parallel-point notes.
+
+- Reference baseline (same-code-state main workspace measured 2026-09-26, SP0 must be re-measured in worktree as authoritative): pyright repo-wide 0 errors; pytest full 1231 collected / 7 skipped / exit 0; smoke 88/88 scenarios · 917/917 checks · exit 0.
+
+- 2026-09-26 **implementation complete** (all 19 steps walked, per-Plan execution records in each file):
+  - **SP0**: worktree venv (`.[dev,ts]`——`ts` is required by fact for the pyright/test baseline, deviation recorded); baseline: architecture 13 passed · pyright 0/0/0 · pytest 1216+7 skipped exit 0 · smoke 88/88 · 917/917.
+  - **SP1**: config.py zeroed `editor_view` import (PEP 695 alias + keyword-only callback), cli.py:266 injection; 38 call sites audited — 8 passed real callbacks, the rest N/A (including the planned-and-estimated test_cli.py one line, re-judged N/A upon verification); added 2 headless contract cases. Specialized gate: test_config 73 passed, pyright 0, full 1218+7 exit 0. Commit `bd1c2cf`.
+  - **SP2**: `UI_FREE_FILES` absorbs config.py; **negative verification** — temporarily re-adding the import made `test_keymaps_services_and_models_stay_ui_free` FAILED (assertion precisely points to (config.py, 'yate.editor_view')), 13 passed after revert; four-doc backfill (rules R4/§四/§六, app-layering README §11, P2 ledger, review.md). Commit `066ae12`.
+  - **SP3**: full gate two rounds 1218+7 skipped exit 0 (183.72s / 173.45s, zero flakiness) + pyright 0/0/0 + smoke 88/88 · 917/917 exit 0; diff vs baseline only collected +2, as expected.
+  - **Deviations**: ① dependency group needs `.[dev,ts]` — **fixed (same day)**: `dev` extras merged into the full `ts` group (pyproject notes "keep in sync"), bare `.[dev]` install satisfies the pyright repo-wide gate, verified by reinstall + pyright 0/0/0; ② pytest gate unified as `-o addopts= -q` (addopts stacking swallowed the summary line); ③ the planned two commits changed per user instruction to commit at each SP end (content and file domain unchanged).

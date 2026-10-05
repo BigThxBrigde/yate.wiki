@@ -1,158 +1,139 @@
 # PR #47 Review Fix Plan (pr47-review-fixes)
 
 
-
-> Source: [review log](../reviews/2026-10-03-pr47-ai-review.md) ← Gitee PR #47
+> **Implementation status**: ✅ Implemented — full reconciliation on 2026-10-05: the document's self-description is consistent with the code artifacts.
 
 > AI teammate review ([note_51433486](https://gitee.com/jermaine/yate/pulls/47#note_51433486_conversation_191338572)).
 
-> Branch: `fix/diag-package-sync`; this plan is an add-on fix for that PR and merges together with it.
+> Branch: `fix/diag-package-sync`; this plan is an add-on fix for the PR and is merged together with it.
 
-> Filed per plan-before-execute §一 criteria 1/2 (changes span ≥3 files, touching both runtime and build-time sides).
-
+> Documented per plan-before-execute §1 criteria 1/2 (changes span ≥3 files, touching both runtime and build-time sides).
 
 
 ## I. Goals and Non-Goals
 
 
-
 **Goals**
 
 
+1. Fix improvement item 1: compute the `[packages]` section column width based on the **rendered display name**
 
-1. Fix improvement 1: compute the `[packages]` section column width from the **rendered display name**
+   (iterating over `groups[group].values()`), eliminating the colon misalignment that occurs when "display name is longer than canonical name",
 
-   (iterate `groups[group].values()`), eliminating the colon misalignment that occurs when
+   and add an alignment guard test (fails before fix, passes after fix).
 
-   "display name is longer than canonical name", and add an alignment guard test
+2. Fix improvement item 2: derive the core dependency dist-info lists of the two specs from
 
-   (fails before the fix, passes after).
+   `importlib.metadata.requires("yate")` at build time, removing the
 
-2. Fix improvement 2: derive the core dependency dist-info lists of both specs automatically at build time from
-
-   `importlib.metadata.requires("yate")`, removing the hand-written
-
-   `("pyperclip", "textual")` list; to do this, extract the Requires-Dist parsing into a
+   hand-written `("pyperclip", "textual")` list; to this end, extract the Requires-Dist parsing into a
 
    stdlib-only leaf module `yate/dist_meta.py`, shared by both the runtime (diagnostics) and
 
-   the build-time (spec) sides — no new dual-maintenance point.
-
+   the build time (spec) — no new dual-maintenance point.
 
 
 **Non-Goals**
 
 
+- Do not change `_SKIPPED_EXTRAS` (dev/build groups are excluded from the report, preserving the user decision for issue IKJJFI);
 
-- Do not change `_SKIPPED_EXTRAS` (the dev/build groups stay out of the report, per issue IKJJFI user decision);
-
-- Do not touch the spec's ts loop (ts extras are still packaged one-by-one via `find_spec`, behavior unchanged);
+- Do not touch the spec's ts loop (ts extras are still packaged individually via `find_spec`, behavior unchanged);
 
 - Do not modify pack.ps1 (fixed in the previous round, unrelated to this review);
 
-- Do not add a `dist` parameter to `requirement_groups()` (its only consumer is yate itself, YAGNI);
+- Do not add a dist parameter to `requirement_groups()` (its only consumer is yate itself, YAGNI);
 
-- Do not add a "warn if core group is empty" check in the spec (when yate is missing in the build environment,
+- Do not add a "warn if core group is empty" check in the spec (when yate is missing from the build environment,
 
   `collect_submodules("yate")` already hard-fails first, so the silent-degradation path is never reached);
 
-- Do not change the rendered indentation shape (2-space labels / 4-space details remain unchanged).
-
+- Do not change the render indentation shape (2-space labels / 4-space details remain unchanged).
 
 
 ## II. Alternatives and Rejection Rationale
 
 
-
-### Improvement 1 (column width)
-
+### Improvement Item 1 (Column Width)
 
 
-- **A. Traverse `.values()` for width (adopted)**: a one-line change, whose semantics is exactly "take max over the rendered set",
+- **A. Width iterates over `.values()` (adopted)**: a one-line change, whose semantics are exactly "take max over the rendered set",
 
   consistent with the reviewer's suggestion.
 
-- B. Render using the canonical name (key): changes what the render side displays, and `Foo_Bar`-like names would show as
+- B. Render using the canonical name (key): changes the rendered display content, so `Foo_Bar` would display as
 
-  `foo-bar`, losing the metadata declaration shape; moreover `_package_version()` probing is more stable by declared name.
+  `foo-bar`, losing the metadata declaration form; moreover `_package_version()` probing is more stable against the declared name.
 
   Rejected.
 
-- C. Independent column width per group: misalignment between groups, visually messier (current design is a single alignment line for the whole section). Rejected.
+- C. Independent column width per group: misalignment across groups, visually messier (current design uses one alignment line for the whole section). Rejected.
 
 
-
-### Improvement 2 (spec derivation)
-
+### Improvement Item 2 (Spec Derivation)
 
 
-- **A. Extract leaf module `yate/dist_meta.py`, shared by both sides (adopted)**: single source of truth for the regex and parsing logic;
+- **A. Extract leaf module `yate/dist_meta.py`, shared by both sides (adopted)**: regex and parsing logic have a
 
-  the spec only imports the stdlib-only module (`re` + `importlib.metadata`),
+  single source; the spec only imports a stdlib-only module (`re` + `importlib.metadata`),
 
-  pulling no editor/textual import chain at build time; resolveable both via the PROJECT_ROOT
+  so the editor/textual import chain is not pulled in at build time; both the PROJECT_ROOT injected via sys.path
 
-  injected into sys.path by the spec and via editable installs.
+  and the editable install can be resolved by the spec.
 
-- B. spec directly does `from yate.diagnostics import _REQ_DIST_RE, _REQ_EXTRA_RE`:
+- B. Spec directly does `from yate.diagnostics import _REQ_DIST_RE, _REQ_EXTRA_RE`:
 
-  cross-module reference to private names; and `diagnostics.py`'s top-level `from yate.editor import Editor`
+  cross-module private-name references; and `diagnostics.py`'s top-level `from yate.editor import Editor`
 
-  would drag the entire editor/textual import chain into spec execution time — not worth it for two regexes. Rejected.
+  would drag the entire editor/textual import chain into the spec execution time — not worth it for two regexes. Rejected.
 
-- C. Copy the two regexes inside the spec (cross-referencing comments): the list is derived, yet the parsing logic becomes
+- C. Copy the two regexes inside the spec (comments cross-referencing): the list is derived, yet the parsing logic becomes
 
-  three copies across diagnostics + two specs — exactly the dual-maintenance this review aims to eliminate. Rejected.
+  three copies across diagnostics + two specs, which is exactly the dual-maintenance this review aims to eliminate. Rejected.
 
 - D. Reviewer's original snippet (`split(";")[0].strip().split()[0]` + `"extra ==" not in r`):
 
-  **disproven by testing** (probe 2026-10-03) — against this repo's real metadata
+  **disproven by actual testing** (probe on 2026-10-03) — for this repo's real metadata
 
-  `'textual>=8.0'` it yields `'textual>=8.0'` (copy_metadata would fail);
+  `'textual>=8.0'` it yields `'textual>=8.0'` (copy_metadata would inevitably fail);
 
-  the no-space marker `extra=='ts'` slips through filtering. Direction kept, implementation switched to regex. Rejected.
-
+  the no-space marker `extra=='ts'` is missed by the filter. Keep the direction, swap the implementation to regex. Rejected.
 
 
 ## III. Data Flow
-
 
 
 ```mermaid
 
 flowchart TD
 
-    A["pyproject.toml<br/>dependencies + extras"] -->|hatchling 构建期烙入| B["yate dist-info<br/>METADATA Requires-Dist"]
+    A["pyproject.toml<br/>dependencies + extras"] -->|hatchling build-time embeds| B["yate dist-info<br/>METADATA Requires-Dist"]
 
     B -->|importlib.metadata.requires| C["yate.dist_meta.requirement_groups()<br/>{extra: {canonical: display}}"]
 
-    C -->|groups dict| D["diagnostics._section_packages<br/>过滤 dev/build + 排序 + 列宽 + 渲染"]
+    C -->|groups dict| D["diagnostics._section_packages<br/>filter dev/build + sort + column width + render"]
 
-    C -->|sorted get core .values| E["pack/yate.spec / yate-onefile.spec<br/>构建期 copy_metadata 逐个打包 dist-info"]
+    C -->|sorted get core .values| E["pack/yate.spec / yate-onefile.spec<br/>build-time copy_metadata packages dist-info one by one"]
 
-    D --> F["yate --diag [packages]（列对齐）"]
+    D --> F["yate --diag [packages] (column aligned)"]
 
-    E --> G["冻结 exe 内 version() 探测可用"]
+    E --> G["frozen exe version() probe usable"]
 
 ```
-
 
 
 ## IV. Step-by-Step Implementation
 
 
+> Commit each step independently; commit messages follow `git-commit-message.md` (English, PowerShell
 
-> Each step is committed independently; commit messages follow `git-commit-message.md` (English, PowerShell
-
-> here-string). Working directory: worktree `D:\Programming\yate-diag-package-sync`.
-
+> here-string). Working directory: worktree `<worktree>`.
 
 
-### Step 1: Registration and Plan Document (commit first after approval)
+### Step 1: Register and Document the Plan (commit first after approval)
 
 
-
-- **Input**: this plan + the review log (both already written to disk, pending commit).
+- **Input**: this plan + review record (both already documented and pending commit).
 
 - **Files changed**: `.trae/documents/pr47-review-fixes-plan.md` (this file),
 
@@ -160,33 +141,31 @@ flowchart TD
 
 - **Output**: two `docs` commits (`docs(plan)` / `docs(reviews)`).
 
-- **Acceptance**: visible via `git log --oneline -2`; relative links within the doc are reachable.
-
+- **Acceptance**: visible via `git log --oneline -2`; relative links within the document are reachable.
 
 
 ### Step 2: Extract `yate/dist_meta.py` (`refactor(diag)` commit)
 
 
+- **Input**: `yate/diagnostics.py:56-60` (the two regex constants) and
 
-- **Input**: `yate/diagnostics.py:56-60` (two regex constants) and
-
-  `yate/diagnostics.py:440-449` (parsing loop).
+  `yate/diagnostics.py:440-449` (the parsing loop).
 
 - **Files changed**:
 
   - New `yate/dist_meta.py` (L0 leaf, stdlib only: `re` +
 
-    `importlib.metadata`): migrate in `_REQ_DIST_RE` / `_REQ_EXTRA_RE`
+    `importlib.metadata`): migrate `_REQ_DIST_RE` / `_REQ_EXTRA_RE`
 
-    (`#:` doc comments), add public function
+    (`#:` doc comments), add the public function
 
     `requirement_groups() -> dict[str, dict[str, str]]` — parse
 
-    `requires("yate")` into `{extra: {canonical: display}}`, entries without a marker go into
+    `requires("yate")` into `{extra: {canonical: display}}`, items with no marker go into
 
-    `core`; when `requires()` returns `None`, return `{}`; skip malformed entries with no leading distribution name
+    `core`; return `{}` when `requires()` returns `None`; skip malformed entries with no leading distribution name
 
-    (hatchling output is always valid, defensive). Module docstring declares the dual consumers.
+    (hatchling output is always valid, defensive). The module docstring declares the dual consumers.
 
   - `yate/diagnostics.py`: remove the two regex constants and the parsing loop,
 
@@ -200,9 +179,9 @@ flowchart TD
 
     `yate.dist_meta.importlib_metadata.requires`
 
-    (the `version` probe is still initiated by diagnostics' `_package_version`, its
+    (the `version` probe is still initiated by diagnostics' `_package_version`, whose
 
-    patch target unchanged; a total of
+    patch target is unchanged; in total involves
 
     `test_packages_section_parses_controlled_requirements` /
 
@@ -210,7 +189,7 @@ flowchart TD
 
     `test_packages_section_without_core_requirements_renders_extras_only`).
 
-- **Output**: behavior-equivalent refactor (the list rendering is byte-for-byte unchanged).
+- **Output**: behavior-equivalent refactor (package list rendering byte-for-byte unchanged).
 
 - **Acceptance**:
 
@@ -220,17 +199,15 @@ flowchart TD
 
   - `python -m pytest tests/test_architecture.py -q` → 22 passed
 
-    (the new root module is stdlib-only and touches no guard allowlist).
-
+    (new root module is stdlib-only, does not touch any guard allowlist).
 
 
 ### Step 3: Column Width Fix (`fix(diag)` commit)
 
 
+- **Input**: `yate/diagnostics.py` `_section_packages()` width line;
 
-- **Input**: the width line of `_section_packages()` in `yate/diagnostics.py`;
-
-  review log improvement 1; probe testing (old column positions `{11, 12}` / new `{12, 12}`).
+  review record improvement item 1; probe actual measurement (old column positions `{11, 12}` / new `{12, 12}`).
 
 - **Files changed**:
 
@@ -244,9 +221,9 @@ flowchart TD
 
     controlled requirements `["textual>=8.0", "Foo__Bar>=1.0; extra == 'ts'"]`
 
-    (display name `Foo__Bar` 8 > canonical name `foo-bar` 7), assert all detail rows have a
+    (display name `Foo__Bar` 8 > canonical name `foo-bar` 7), assert that all detail lines' `": "` column position is unique;
 
-    unique `": "` column position; the version probe still patches
+    version probe still patches
 
     `yate.diagnostics.importlib_metadata.version`.
 
@@ -256,29 +233,25 @@ flowchart TD
 
   - `python -m pytest tests/test_diagnostics.py -q` → 28 passed
 
-    (the new test fails on the pre-fix code and passes after, so the executor must first run a
-
-    negative rehearsal before changing the code, consistent with the code-review-fixes convention);
+    (the new test fails on pre-fix code and passes after fix; the executor must run a negative rehearsal first then change the code, consistent with code-review-fixes convention);
 
   - `python -m pyright yate/ tests/ tools/` → 0 errors.
-
 
 
 ### Step 4: Spec Build-Time Derivation (`fix(pack)` commit)
 
 
+- **Input**: review record improvement item 2; `pack/yate.spec:82-91` /
 
-- **Input**: review log improvement 2; `pack/yate.spec:82-91` /
+  `pack/yate-onefile.spec:89-98` (homomorphic appended section).
 
-  `pack/yate-onefile.spec:89-98` (homomorphic appended sections).
-
-- **Files changed**: `pack/yate.spec`, `pack/yate-onefile.spec` (homomorphic changes):
+- **Files changed**: `pack/yate.spec`, `pack/yate-onefile.spec` (homomorphic modifications):
 
   - After the sys.path guard block, add
 
-    `from yate.dist_meta import requirement_groups` (must import after PROJECT_ROOT is on
+    `from yate.dist_meta import requirement_groups` (must be imported after PROJECT_ROOT
 
-    `sys.path`, with a comment explaining the spec execution-order constraint);
+    is added to `sys.path`, with a comment explaining the spec execution-order constraint);
 
   - Replace the core loop with:
 
@@ -298,26 +271,24 @@ flowchart TD
 
     ```
 
-  - Update section comments in sync (the `pyperclip` example reworded to "derived from metadata").
+  - Update section comments accordingly (the `pyperclip` example becomes "derived from metadata" wording).
 
 - **Output**: behavior-equivalent for this repo (the derived result is exactly `pyperclip`, `textual` sorted),
 
-  a newly added core dependency requires zero spec changes.
+  a new core dependency requires zero spec changes.
 
 - **Acceptance**:
 
   - `python -m py_compile pack/yate.spec pack/yate-onefile.spec` → exit 0
 
-    (pack/ is not in pyright's include, so the syntax gate relies on py_compile + a real build);
+    (pack/ is not in pyright's include; the syntax gate relies on py_compile + a real build);
 
-  - Quick derivation probe (temporary script, deleted after verification): assert derived result ==
+  - quick derivation probe (temporary script, deleted after verification): assert derived result ==
 
     `["pyperclip", "textual"]`.
 
 
-
-### Step 5: Full Gate + Frozen Smoke + Backfill
-
+### Step 5: Full Gate + Frozen Smoke Test + Backfill
 
 
 - **Input**: all changes from steps 2-4.
@@ -332,61 +303,54 @@ flowchart TD
 
   - `pack\pack.ps1 -SkipChangelog` rebuild + `dist\yate\yate.exe --diag`
 
-    smoke: exit 0, the `[packages]` core row shows `pyperclip` / `textual` real
+    smoke test: exit 0, `[packages]` core line shows `pyperclip` / `textual` real
 
-    versions (not "not installed") and columns are aligned — proving at once that spec derivation takes effect at build time and
+    versions (not "not installed") and columns are aligned — simultaneously proving the spec derivation took effect at build time,
 
-    the dist-info is still fully bundled.
+    and the dist-info is still fully bundled.
 
-- **Output**: review-log checkboxes ticked + commit hashes backfilled; plan doc backfilled with execution record
+- **Output**: check the review record checkboxes + backfill the commit numbers; backfill the execution record into the plan document
 
-  (tested numbers, deviations if any); push update to PR #47.
-
+  (actual numbers, deviations if any); push the update to PR #47.
 
 
 ## V. Risks and Rollback
 
 
-
-| Risk | Mitigation | Residual Risk |
+| Risk | Mitigation | Residual risk |
 |---|---|---|
-| Missed patch-target migration in step 2 | Fix all 3 spots within the same commit; pytest surfaces it immediately | Low |
-| pack/ not in pyright include, spec type/syntax errors escape | py_compile + real rebuild dual gate | Low |
+| Missing patch-target migration in step 2 | Fix all 3 occurrences in the same commit; pytest exposes it immediately | Low |
+| pack/ not in pyright include, spec type/syntax errors escape | py_compile + real rebuild double gate | Low |
 | yate not installed in build env causing empty derivation | `collect_submodules("yate")` already hard-fails first, no silent packaging | Very low |
-| `copy_metadata` fails resolving by declared name | Declared names exactly match the current hard-coded strings (`pyperclip`/`textual`), and importlib.metadata does PEP 503 canonical-name matching | Very low |
-| New root module touches an architecture guard | `dist_meta.py` is stdlib-only: no Protocol/TYPE_CHECKING/log/App handles, confirmed by re-running the 22 test cases | Low |
+| `copy_metadata` fails to resolve by declared name | declared names identical to the current hardcoded strings (`pyperclip`/`textual`), and importlib.metadata does PEP 503 canonical-name matching | Very low |
+| new root module touches architecture guard | `dist_meta.py` is stdlib-only: no Protocol/TYPE_CHECKING/log/App handle involved, confirmed by rerunning 22 cases | Low |
 
 
+Rollback: each step is an independent commit, just `git revert` the corresponding commit; no data/format migration,
 
-Rollback: each step is an independent commit, simply `git revert` the corresponding commit; no data/format migration,
-
-the diagnostics output shape is byte-for-byte unchanged except for the column-alignment fix.
-
+the diagnostics output form is byte-for-byte unchanged except for the column-alignment fix.
 
 
 ## VI. Execution Record (backfilled 2026-10-03)
-
 
 
 All steps 1-5 completed, commit sequence (`fix/diag-package-sync`):
 
 `28f4588` docs(plan) → `fc5dd06` docs(reviews) → `2696aa1`
 
-refactor(diag) extract `yate/dist_meta.py` → `c9c8348` fix(diag) column width →
+refactor(diag) extracted `yate/dist_meta.py` → `c9c8348` fix(diag) column width →
 
 `736c637` fix(pack) spec derivation → this backfill docs.
-
 
 
 Measured gates (worktree):
 
 
-
 - `pytest tests/` → **1575 passed, 7 skipped** (all green; includes the new alignment guard
 
-  `test_packages_section_column_alignment_uses_display_names` 1 case, one more than the plan's
+  `test_packages_section_column_alignment_uses_display_names` 1 case; the 1 more than the plan's
 
-  expected 1574 due to a baseline-record口径 discrepancy in a prior session; the hard threshold is all-green);
+  expected 1574 is a baseline recording discrepancy from a prior session; the hard threshold is all-green);
 
 - `pyright yate/ tests/ tools/` → **0 errors, 0 warnings, 0 informations**;
 
@@ -394,36 +358,31 @@ Measured gates (worktree):
 
 - `py_compile pack/yate.spec pack/yate-onefile.spec` → exit 0;
 
-- Derivation probe: `sorted(requirement_groups().get("core", {}).values())` ==
+- derivation probe: `sorted(requirement_groups().get("core", {}).values())` ==
 
   `['pyperclip', 'textual']` (temporary script deleted after verification);
 
-- Frozen rebuild (`pack\pack.ps1 -SkipChangelog`) + `dist\yate\yate.exe --diag`
+- frozen rebuild (`pack\pack.ps1 -SkipChangelog`) + `dist\yate\yate.exe --diag`
 
-  smoke: exit 0, the `[packages]` section core row `pyperclip 1.11.0` /
+  smoke test: exit 0, `[packages]` section core line `pyperclip 1.11.0` /
 
-  `textual 8.2.8`, ts row versions normal (dist-info fully bundled, spec derivation in effect at build time),
+  `textual 8.2.8`, ts line versions normal (dist-info fully bundled, spec derivation took effect at build time),
 
-  all detail rows have a unique `": "` column position (aligned at column 22).
+  all detail lines' `": "` column position unique (column 22 aligned).
 
 
-
-Step 3 negative rehearsal: with only the test added the new case failed (column positions `{11, 12}`, exit 1), after the fix
+Step 3 negative rehearsal: with only the test added the new case failed (column positions `{11, 12}`, exit 1); after fix
 
 28 passed (exit 0).
 
 
-
-Deviation record (1 item, disclosed): step 2 incidentally also updated the stale `diagnostics._REQ_EXTRA_RE` reference inside the
-
-`_EXTRA_MARKER_RE` comment in `tests/test_diagnostics.py` to
+Deviation record (1 item, disclosed): step 2 also synchronously changed the now-stale `diagnostics._REQ_EXTRA_RE` reference in the `_EXTRA_MARKER_RE` comment of `tests/test_diagnostics.py` to
 
 `dist_meta._REQ_EXTRA_RE` (comment-only, same-file consistency fix).
 
 
+Verification process correction: during a gate rerun the cwd was mistakenly left in the main repo (ran the master test set),
 
-Verification correction: during gate re-runs, once the cwd was mistakenly left in the main repo (running the master test set),
+identified and corrected using the full worktree cwd rerun as authoritative; additionally pyproject `addopts` already includes `-q`,
 
-which was identified and corrected by re-running in full from the worktree cwd; also, pyproject's `addopts` already includes `-q`,
-
-so passing `-q` again on the command line stacks into `-qq` and suppresses the pytest summary line (recorded for tracing).
+passing `-q` again on the command line stacks into `-qq` and suppresses the pytest summary line (recorded during investigation).
