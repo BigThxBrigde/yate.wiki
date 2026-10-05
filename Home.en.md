@@ -58,6 +58,8 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [screensaver-p1-p7-fix-plan](screensaver-p1-p7-fix-plan.en)
 - [scrollbar-tab-click-plan](scrollbar-tab-click-plan.en)
 - [setup-defaults-plan](setup-defaults-plan.en)
+- [smoke-review-fixes-plan](smoke-review-fixes-plan.en)
+- [smoke-test-expansion-plan](smoke-test-expansion-plan.en)
 - [smoke-test-improvement-plan](smoke-test-improvement-plan.en)
 - [split-app-protocol-plan](split-app-protocol-plan.en)
 - [split-panes-plan](split-panes-plan.en)
@@ -222,6 +224,7 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [2026-10-05-doc-review-sweep](2026-10-05-doc-review-sweep.en)
 - [2026-10-05-pr54-input-assist-ai-review](2026-10-05-pr54-input-assist-ai-review.en)
 - [2026-10-05-pr56-pack-wiki-parallel-ai-review](2026-10-05-pr56-pack-wiki-parallel-ai-review.en)
+- [2026-10-05-pr57-smoke-expansion-ai-review](2026-10-05-pr57-smoke-expansion-ai-review.en)
 - [README](README.en)
 - [legacy-issues](legacy-issues.en)
 
