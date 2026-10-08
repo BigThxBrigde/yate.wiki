@@ -280,7 +280,9 @@ vim 模式为 `-- NORMAL -- (F1 help, : commands)`），
 
 - `Alt+Shift+P` 打开**命令面板**：列出全部 `:` 命令（齿轮图标）与命名动作
   （键盘图标），可按全称模糊检索（命令的描述文本也参与匹配），回车执行。
-- `Ctrl+P` 打开**快速打开**（文件面板）：模糊搜索工作区内文件，回车打开。
+- `Ctrl+P` 打开**快速打开**（文件面板）：模糊搜索工作区内文件，回车打开；
+  结果旁的只读预览窗格跟随高亮文件，显示其内容并按文件类型语法高亮
+  （可通过 `file_preview` 选项配置）。
 - 两者共用同一组件，见第 9 节。
 
 ### 3.9 集成终端
@@ -925,6 +927,10 @@ yaterc 中按文件名主干设置 `disabled_extensions = ["python_lsp"]`。
 | 自定义 | yaterc 中 `register_theme(...)` 内联注册，或将 `*.py` 主题文件放入 `theme_dirs` / `--theme-dir`，再按名切换（见 10.3 节） |
 
 切换只影响当前会话；要永久生效请写入 yaterc。未知主题名会报错并列出可用主题。
+
+> **来源声明**：本文件是 yate 应用内手册（`:help` 渲染）；本主题模板章节以本文件为
+> **应用内权威**。站外阅读版见仓库 [yate/docs/themes.zh.md](../docs/themes.zh.md)
+> （[English](../docs/themes.en.md)）；两处如有出入，以各自声明的权威范围为准。
 
 随包还附带 Dracula 与 Ayu（dark/mirage/light）**官方主题模板**，位于
 `yate/resources/theme_examples/` 下的 `*.example` 文件。模板不会自动

@@ -307,7 +307,9 @@ when the overlay closes.
   (gear icon) and named action (keyboard icon), fuzzy-searchable by full
   name (command descriptions match too); `Enter` runs the selected entry.
 - `Ctrl+P` opens **quick open** (the file panel): fuzzy-search workspace files
-  and open the selected one.
+  and open the selected one; a read-only preview pane beside the results
+  follows the highlighted file, showing its content with syntax highlighting
+  (configurable via the `file_preview` option).
 - Both share one component; see section 9.
 
 ### 3.9 Integrated terminal
@@ -1016,6 +1018,12 @@ Ways to switch:
 
 Switching affects only the current session; write it into yaterc to persist.
 Unknown theme names raise an error listing the available themes.
+
+> **Provenance note**: this file is yate's in-app manual (rendered by ``:help``);
+> for the theme-template section this file is the **in-app authority**. The
+> out-of-tree reading copy lives at [yate/docs/themes.en.md](../docs/themes.en.md)
+> ([中文](../docs/themes.zh.md)); where the two differ, each side's declared
+> scope of authority wins.
 
 The package also ships official **theme templates** for Dracula and Ayu
 (dark/mirage/light) as `*.example` files under

@@ -9,6 +9,7 @@
   - [yate 架构总览](yate-architecture.zh)
 - **重构计划**
   - [app-capability-injection-plan（消除 App[Any]/App[object] 与流程模块 self.app）](app-capability-injection-plan.zh)
+  - [Callable 别名化方案（issue IKJUWP）](callable-aliases-plan.zh)
   - [双语 Changelog 自动维护与运行时展示实施计划](changelog-plan.zh)
   - [system-clipboard PR #45 第二轮评审修复方案](clipboard-review-round2-fixes-plan.zh)
   - [代码覆盖率 + 测试补充计划](code-coverage-and-test-expansion-plan.zh)
@@ -41,13 +42,17 @@
   - [path-space-handling-plan（路径空格检测与修复，issue IKJK0B）](path-space-handling-plan.zh)
   - [PR #47 评审修复方案（pr47-review-fixes）](pr47-review-fixes-plan.zh)
   - [PR !59 评审修复计划（pack wiki 进度刷新分支）](pr59-pack-wiki-refresh-review-fixes-plan.zh)
+  - [PR !60 评审修复方案（ctrlp-preview review fixes）](pr60-ctrlp-preview-review-fixes-plan.zh)
+  - [PR !64 评审修复方案（pr64-test-perf-review-fixes）— 2026-10-08](pr64-test-perf-review-fixes-plan.zh)
   - [py-style-audit-plan](py-style-audit-plan.zh)
+  - [pyright Linux 平台报错修复计划（pipeline-145）](pyright-linux-platform-fix-plan.zh)
   - [测试迁移 pytest 与 ~/.yate 隔离实施计划](pytest-isolation-plan.zh)
   - [python-code-review 修复方案（83 项评审登记处置）](python-code-review-fixes-plan.zh)
   - [计划：只读选项与命令（issue IKHAD5）](readonly-option-plan.zh)
   - [Release 工具加固方案：前置守卫 + 自动回滚](release-tool-hardening-plan.zh)
   - [Release 自动化工具实施计划](release-tool-plan.zh)
   - [移除 TYPE_CHECKING 循环依赖重构（合并文档）](remove-type-checking-refactor.zh)
+  - [仓库架构评审修复方案（repo-audit-fixes-plan）](repo-audit-fixes-plan.zh)
   - [review-vscode-keymap-plan](review-vscode-keymap-plan.zh)
   - [reviews-open-issues-fixes-plan（reviews 未闭环问题核实与修复）](reviews-open-issues-fixes-plan.zh)
   - [reviews-plans-full-sweep-plan（reviews + plans 全量清查与未闭环项修复）](reviews-plans-full-sweep-plan.zh)
@@ -64,6 +69,7 @@
   - [syntax-langs-review-fixes-plan（修复 `2026-10-04-syntax-langs.md` 所列 issues）](syntax-langs-review-fixes-plan.zh)
   - [system-clipboard-plan（系统剪贴板集成，Gitee issue IKJHBO）](system-clipboard-plan.zh)
   - [Plan: 从 app.py 拆分 CSS 到 tcss 文件并集成打包](tcss-split-plan.zh)
+  - [test-perf 实施计划（issue IKJVL6：单元测试性能与执行速度）](test-perf-plan.zh)
   - [theme-ownership 重构方案（已拆分，本文件为指针）](theme-ownership-plan.zh)
   - [主题扩展计划：One / Gruvbox 内置 + Dracula / Ayu 主题模板](themes-expansion-plan.zh)
   - [translate-cmd 工具计划：用 codebuddy-code 实现 `--translate-cmd`](translate-cmd-tool-plan.zh)
@@ -83,6 +89,7 @@
   - **code-review-fix-p1-plans** — [总纲](code-review-fix-p1-plans/overview.zh)（8 篇）
   - **code-review-fix-p2-plans** — [总纲](code-review-fix-p2-plans/overview.zh)（8 篇）
   - **code-review-fix-plans**（3 篇）
+  - **ctrlp-preview-plans** — [总纲](ctrlp-preview-plans/overview.zh)（6 篇）
   - **diag-package-sync-plans** — [总纲](diag-package-sync-plans/overview.zh)（3 篇）
   - **diff-tool-plans** — [总纲](diff-tool-plans/overview.zh)（4 篇）
   - **editor-refactoring-plans** — [总纲](editor-refactoring-plans/overview.zh)（6 篇）
@@ -91,6 +98,7 @@
   - **keybinding-fix-wt-plans** — [总纲](keybinding-fix-wt-plans/overview.zh)（9 篇）
   - **python-312-upgrade-plans** — [总纲](python-312-upgrade-plans/overview.zh)（6 篇）
   - **remove-inline-default-css-plans** — [总纲](remove-inline-default-css-plans/overview.zh)（4 篇）
+  - **repo-audit-fixes-plans** — [总纲](repo-audit-fixes-plans/overview.zh)（13 篇）
   - **theme-layer-refactor-plans** — [总纲](theme-layer-refactor-plans/overview.zh)（5 篇）
   - **theme-ownership-refactoring-plans** — [总纲](theme-ownership-refactoring-plans/overview.zh)（7 篇）
 - **评审记录**
@@ -139,5 +147,12 @@
   - [pack wiki 进度刷新 + Ctrl+C 治理：skill 审查记录（2026-10-06）](2026-10-06-pack-wiki-progress-skill-review.zh)
   - [Gitee PR !59 AI 队友评审记录（pack wiki 进度刷新，2026-10-06）](2026-10-06-pr59-pack-wiki-refresh-ai-review.zh)
   - [Gitee PR !59 AI 队友评审记录（第二轮，pack wiki 进度刷新，2026-10-06）](2026-10-06-pr59-round2-ai-review.zh)
+  - [Gitee PR !60 AI 队友评审记录（第一轮，ctrlp-preview，2026-10-07）](2026-10-07-pr60-ctrlp-preview-ai-review.zh)
+  - [Gitee PR !60 AI 队友评审记录（第二轮，ctrlp-preview，2026-10-07）](2026-10-07-pr60-round2-ai-review.zh)
+  - [Gitee PR !61 AI 队友评审（repo-audit-fixes）— 2026-10-07](2026-10-07-pr61-audit-fixes-ai-review.zh)
+  - [Gitee PR !62 AI 队友评审（callable-aliases）— 2026-10-07](2026-10-07-pr62-alias-types-ai-review.zh)
+  - [仓库架构与结构全量评审（repo architecture audit）— 2026-10-07](2026-10-07-repo-architecture-audit.zh)
+  - [冒烟存量失败修复：`set_options_matrix / keymap_warned` — 2026-10-07](2026-10-07-smoke-set-options-matrix.zh)
+  - [Gitee PR !64 AI 队友评审（test-perf）— 2026-10-08](2026-10-08-pr64-test-perf-ai-review.zh)
   - [yate Code Review（评审总纲索引）](README.zh)
   - [yate Code Review — 历史问题（早期登记，无日期）](legacy-issues.zh)
