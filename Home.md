@@ -15,6 +15,7 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 
 ## 重构计划
 - [app-capability-injection-plan（消除 App[Any]/App[object] 与流程模块 self.app）](app-capability-injection-plan.zh)
+- [big-module-split 计划（issue IKK5F7）](big-module-split-plan.zh)
 - [Callable 别名化方案（issue IKJUWP）](callable-aliases-plan.zh)
 - [双语 Changelog 自动维护与运行时展示实施计划](changelog-plan.zh)
 - [system-clipboard PR #45 第二轮评审修复方案](clipboard-review-round2-fixes-plan.zh)
@@ -29,6 +30,7 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [pack 脚本 `--dist` 产物归集选项实施计划](dist-copy-plan.zh)
 - [doc_plans_naming_convention_plan](doc-plans-naming-convention-plan.zh)
 - [doc-review-sweep 方案（全量文档 review 整理）](doc-review-sweep-plan.zh)
+- [editor_syntax 语言注册表上提 — 实施方案](editor-syntax-langdefs-plan.zh)
 - [fancy_sym 方案：终端屏保模式（bisqwit mario.cc 风格精灵巡游）](fancy-sym-plan.zh)
 - [fancy-sym 评审问题修复计划（review-fixes）](fancy-sym-review-fixes-plan.zh)
 - [修复文件夹删除未通知 LSP](fix-folder-deletion-lsp-notify-plan.zh)
@@ -38,6 +40,7 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [计划：分层日志增强（issue IKIN1Z）](logging-for-layers-plan.zh)
 - [日志系统实现方案：Python logging 落盘（YATE_TRACE）](logs-impl-plan.zh)
 - [editor_lsp：LSP 支持（autocomplete + diagnostics）实施计划](lsp-support-plan.zh)
+- [multi-cursor 评审修复方案（PR !70 AI 队友评审）](multi-cursor-review-fixes-plan.zh)
 - [Overlay Theme Consistency — Implementation Plan](overlay-theme-consistency-plan.zh)
 - [yate 计划文档索引（.trae/documents）](overview.zh)
 - [pack-bundle-layout-plan（issue IKJPVB：打包产物瘦身 + 单目录扁平布局）](pack-bundle-layout-plan.zh)
@@ -50,6 +53,7 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [PR !59 评审修复计划（pack wiki 进度刷新分支）](pr59-pack-wiki-refresh-review-fixes-plan.zh)
 - [PR !60 评审修复方案（ctrlp-preview review fixes）](pr60-ctrlp-preview-review-fixes-plan.zh)
 - [PR !64 评审修复方案（pr64-test-perf-review-fixes）— 2026-10-08](pr64-test-perf-review-fixes-plan.zh)
+- [preview-scrollbar-slim 方案](preview-scrollbar-slim-plan.zh)
 - [py-style-audit-plan](py-style-audit-plan.zh)
 - [pyright Linux 平台报错修复计划（pipeline-145）](pyright-linux-platform-fix-plan.zh)
 - [测试迁移 pytest 与 ~/.yate 隔离实施计划](pytest-isolation-plan.zh)
@@ -101,6 +105,19 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [Plan E — 测试与冒烟脚本迁移](app-layering-refactoring-plans/app-layering-refactoring-tests-tools-plan-e.zh)
 - [Plan B — 组件自持：`editor_view/*` 拥有自己的行为](app-layering-refactoring-plans/app-layering-refactoring-widget-selfhold-plan-b.zh)
 - [分层重构计划：外壳 / 调度 / 组件 / 会话](app-layering-refactoring-plans/overview.zh)
+### big-module-split-plans
+- [波次 b：diffview → diff_pane（issue IKK5F7）](big-module-split-plans/big-module-split-diff-pane-plan-b.zh)
+- [波次 e：叶子包提取 words + palette + keys（issue IKK5F7）](big-module-split-plans/big-module-split-leaf-extracts-plan-e.zh)
+- [波次 f：manager → parsing；yaterc → yaterc_options（issue IKK5F7）](big-module-split-plans/big-module-split-lsp-yaterc-plan-f.zh)
+- [波次 a：regex_langdefs 抽取 + 行数守卫（issue IKK5F7）](big-module-split-plans/big-module-split-regex-langdefs-plan-a.zh)
+- [波次 d：theme → themes + cells + theme_files（issue IKK5F7）](big-module-split-plans/big-module-split-theme-registry-plan-d.zh)
+- [波次 c：editor_view/editor → highlighting + welcome（issue IKK5F7）](big-module-split-plans/big-module-split-view-highlight-plan-c.zh)
+- [big-module-split 子计划总纲](big-module-split-plans/overview.zh)
+### closure-sweep-plans
+- [closure-sweep-reviews-plan-c（任务 4：reviews 非闭环点核实与修复）](closure-sweep-plans/closure-sweep-reviews-plan-c.zh)
+- [closure-sweep-structure-plan-b（任务 3：模块结构清晰度审查）](closure-sweep-plans/closure-sweep-structure-plan-b.zh)
+- [closure-sweep-style-plan-a（任务 2：python-coding-style 合规审查）](closure-sweep-plans/closure-sweep-style-plan-a.zh)
+- [closure-sweep-plans 总纲](closure-sweep-plans/overview.zh)
 ### code-review-fix-p1-plans
 - [SP3 — editor_view 渲染与交互（S4 S12 S13 S14 S15 S17 S28 S37 S40 S42）](code-review-fix-p1-plans/code-review-fix-p1-editor-view-rendering-plan-c.zh)
 - [SP4 — 键映射与补全语义（S30 + S31 + S35 + S38）](code-review-fix-p1-plans/code-review-fix-p1-keymaps-and-completion-plan-d.zh)
@@ -172,6 +189,13 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [SP3 — manual 终端兼容性标注（D1=A）](keybinding-fix-wt-plans/keybinding-fix-wt-manual-terminal-notes-plan-c.zh)
 - [方案 v3 — 分步执行计划（探针实证修订版）](keybinding-fix-wt-plans/keybinding-fix-wt-steps-plan-g.zh)
 - [Windows Terminal 键位修复（IKH1RA）· 子计划总纲](keybinding-fix-wt-plans/overview.zh)
+### multi-cursor-plans
+- [multi-cursor plan-c：多点 actions 与鼠标 ALT+点击加光标（L3）](multi-cursor-plans/multi-cursor-actions-mouse-plan-c.zh)
+- [multi-cursor plan-a：TextBuffer 多光标模型与多点原语（L0）](multi-cursor-plans/multi-cursor-buffer-model-plan-a.zh)
+- [multi-cursor plan-b：vim/vsc 键位接入多光标（L0 keymaps）](multi-cursor-plans/multi-cursor-keymaps-plan-b.zh)
+- [multi-cursor plan-d：多点渲染与 V-COLUMN chip（L2 + editor.py）](multi-cursor-plans/multi-cursor-render-chip-plan-d.zh)
+- [multi-cursor plan-e：冒烟场景、双语手册与体量回填（收尾）](multi-cursor-plans/multi-cursor-smoke-docs-plan-e.zh)
+- [multi-cursor 总纲（issue IKKJHH：多光标模式）](multi-cursor-plans/overview.zh)
 ### python-312-upgrade-plans
 - [Python 最低版本升级方案（总纲）：3.10.x → 3.12.x](python-312-upgrade-plans/overview.zh)
 - [plan SP0 — 勘察与基线（主代理，串行前置）](python-312-upgrade-plans/python-312-upgrade-plan-a.zh)
@@ -198,6 +222,13 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [子计划 plan-a：规则与 docstring 修订（A3 / A11 / A18 / A20 登记）](repo-audit-fixes-plans/repo-audit-fixes-rules-docstring-plan-a.zh)
 - [子计划 plan-l：巨型测试文件拆分（A7）](repo-audit-fixes-plans/repo-audit-fixes-test-split-plan-e.zh)
 - [子计划 plan-b：测试守护与覆盖说明（A6 守护测试 / A17 tests README）](repo-audit-fixes-plans/repo-audit-fixes-tests-guard-plan-a.zh)
+### support-mouse-plans
+- [support-mouse 总纲（Gitee issue IKJRFK：全面支持鼠标操作）](support-mouse-plans/overview.zh)
+- [support-mouse plan-d：其余组件鼠标补齐（wave-2）](support-mouse-plans/support-mouse-components-plan-d.zh)
+- [support-mouse plan-a：`support_mouse` 配置管线（wave-1）](support-mouse-plans/support-mouse-config-plan-a.zh)
+- [support-mouse plan-e：`support_mouse` 全局闸门 + 架构守卫 + 收尾（wave-3）](support-mouse-plans/support-mouse-gate-plan-e.zh)
+- [support-mouse plan-b：面板拖拽 resize（wave-1）](support-mouse-plans/support-mouse-pane-resize-plan-b.zh)
+- [support-mouse plan-c：文本区鼠标 + keymap 协同（wave-2）](support-mouse-plans/support-mouse-text-area-plan-c.zh)
 ### theme-layer-refactor-plans
 - [主题层级债重构计划：config 与 editor_view.theme 解耦（N30）](theme-layer-refactor-plans/overview.zh)
 - [Plan SP0 — 环境准备（worktree 基线）](theme-layer-refactor-plans/theme-layer-refactor-baseline-plan-a.zh)
@@ -266,6 +297,12 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [仓库架构与结构全量评审（repo architecture audit）— 2026-10-07](2026-10-07-repo-architecture-audit.zh)
 - [冒烟存量失败修复：`set_options_matrix / keymap_warned` — 2026-10-07](2026-10-07-smoke-set-options-matrix.zh)
 - [Gitee PR !64 AI 队友评审（test-perf）— 2026-10-08](2026-10-08-pr64-test-perf-ai-review.zh)
+- [Gitee PR !67 AI 队友评审（big-module-split）— 2026-10-09](2026-10-09-pr67-big-module-split-ai-review.zh)
+- [评审记录：多光标任务（issue IKKJHH）](2026-10-10-multi-cursor.zh)
+- [Gitee PR !70 AI 队友评审第二轮（multi-cursor）— 2026-10-10](2026-10-10-pr70-multi-cursor-ai-review.zh)
+- [Gitee PR !70 AI 队友评审第四轮（multi-cursor 收尾润色）— 2026-10-10](2026-10-10-pr70-multi-cursor-doc-hygiene-ai-review.zh)
+- [Gitee PR !70 AI 队友评审第三轮（multi-cursor 选区并存）— 2026-10-10](2026-10-10-pr70-multi-cursor-selection-ai-review.zh)
+- [2026-10-10 scrollbar-theme 合并分支评审](2026-10-10-scrollbar-theme.zh)
 - [yate Code Review（评审总纲索引）](README.zh)
 - [yate Code Review — 历史问题（早期登记，无日期）](legacy-issues.zh)
 

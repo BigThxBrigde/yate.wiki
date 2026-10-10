@@ -15,6 +15,7 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 
 ## Refactoring plans
 - [app-capability-injection-plan](app-capability-injection-plan.en)
+- [big-module-split-plan](big-module-split-plan.en)
 - [callable-aliases-plan](callable-aliases-plan.en)
 - [changelog-plan](changelog-plan.en)
 - [clipboard-review-round2-fixes-plan](clipboard-review-round2-fixes-plan.en)
@@ -29,6 +30,7 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [dist-copy-plan](dist-copy-plan.en)
 - [doc-plans-naming-convention-plan](doc-plans-naming-convention-plan.en)
 - [doc-review-sweep-plan](doc-review-sweep-plan.en)
+- [editor-syntax-langdefs-plan](editor-syntax-langdefs-plan.en)
 - [fancy-sym-plan](fancy-sym-plan.en)
 - [fancy-sym-review-fixes-plan](fancy-sym-review-fixes-plan.en)
 - [fix-folder-deletion-lsp-notify-plan](fix-folder-deletion-lsp-notify-plan.en)
@@ -38,6 +40,7 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [logging-for-layers-plan](logging-for-layers-plan.en)
 - [logs-impl-plan](logs-impl-plan.en)
 - [lsp-support-plan](lsp-support-plan.en)
+- [multi-cursor-review-fixes-plan](multi-cursor-review-fixes-plan.en)
 - [overlay-theme-consistency-plan](overlay-theme-consistency-plan.en)
 - [overview](overview.en)
 - [pack-bundle-layout-plan](pack-bundle-layout-plan.en)
@@ -50,6 +53,7 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [pr59-pack-wiki-refresh-review-fixes-plan](pr59-pack-wiki-refresh-review-fixes-plan.en)
 - [pr60-ctrlp-preview-review-fixes-plan](pr60-ctrlp-preview-review-fixes-plan.en)
 - [pr64-test-perf-review-fixes-plan](pr64-test-perf-review-fixes-plan.en)
+- [preview-scrollbar-slim-plan](preview-scrollbar-slim-plan.en)
 - [py-style-audit-plan](py-style-audit-plan.en)
 - [pyright-linux-platform-fix-plan](pyright-linux-platform-fix-plan.en)
 - [pytest-isolation-plan](pytest-isolation-plan.en)
@@ -101,6 +105,19 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [app-layering-refactoring-tests-tools-plan-e](app-layering-refactoring-plans/app-layering-refactoring-tests-tools-plan-e.en)
 - [app-layering-refactoring-widget-selfhold-plan-b](app-layering-refactoring-plans/app-layering-refactoring-widget-selfhold-plan-b.en)
 - [overview](app-layering-refactoring-plans/overview.en)
+### big-module-split-plans
+- [big-module-split-diff-pane-plan-b](big-module-split-plans/big-module-split-diff-pane-plan-b.en)
+- [big-module-split-leaf-extracts-plan-e](big-module-split-plans/big-module-split-leaf-extracts-plan-e.en)
+- [big-module-split-lsp-yaterc-plan-f](big-module-split-plans/big-module-split-lsp-yaterc-plan-f.en)
+- [big-module-split-regex-langdefs-plan-a](big-module-split-plans/big-module-split-regex-langdefs-plan-a.en)
+- [big-module-split-theme-registry-plan-d](big-module-split-plans/big-module-split-theme-registry-plan-d.en)
+- [big-module-split-view-highlight-plan-c](big-module-split-plans/big-module-split-view-highlight-plan-c.en)
+- [overview](big-module-split-plans/overview.en)
+### closure-sweep-plans
+- [closure-sweep-reviews-plan-c](closure-sweep-plans/closure-sweep-reviews-plan-c.en)
+- [closure-sweep-structure-plan-b](closure-sweep-plans/closure-sweep-structure-plan-b.en)
+- [closure-sweep-style-plan-a](closure-sweep-plans/closure-sweep-style-plan-a.en)
+- [overview](closure-sweep-plans/overview.en)
 ### code-review-fix-p1-plans
 - [code-review-fix-p1-editor-view-rendering-plan-c](code-review-fix-p1-plans/code-review-fix-p1-editor-view-rendering-plan-c.en)
 - [code-review-fix-p1-keymaps-and-completion-plan-d](code-review-fix-p1-plans/code-review-fix-p1-keymaps-and-completion-plan-d.en)
@@ -172,6 +189,13 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [keybinding-fix-wt-manual-terminal-notes-plan-c](keybinding-fix-wt-plans/keybinding-fix-wt-manual-terminal-notes-plan-c.en)
 - [keybinding-fix-wt-steps-plan-g](keybinding-fix-wt-plans/keybinding-fix-wt-steps-plan-g.en)
 - [overview](keybinding-fix-wt-plans/overview.en)
+### multi-cursor-plans
+- [multi-cursor-actions-mouse-plan-c](multi-cursor-plans/multi-cursor-actions-mouse-plan-c.en)
+- [multi-cursor-buffer-model-plan-a](multi-cursor-plans/multi-cursor-buffer-model-plan-a.en)
+- [multi-cursor-keymaps-plan-b](multi-cursor-plans/multi-cursor-keymaps-plan-b.en)
+- [multi-cursor-render-chip-plan-d](multi-cursor-plans/multi-cursor-render-chip-plan-d.en)
+- [multi-cursor-smoke-docs-plan-e](multi-cursor-plans/multi-cursor-smoke-docs-plan-e.en)
+- [overview](multi-cursor-plans/overview.en)
 ### python-312-upgrade-plans
 - [overview](python-312-upgrade-plans/overview.en)
 - [python-312-upgrade-plan-a](python-312-upgrade-plans/python-312-upgrade-plan-a.en)
@@ -198,6 +222,13 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [repo-audit-fixes-rules-docstring-plan-a](repo-audit-fixes-plans/repo-audit-fixes-rules-docstring-plan-a.en)
 - [repo-audit-fixes-test-split-plan-e](repo-audit-fixes-plans/repo-audit-fixes-test-split-plan-e.en)
 - [repo-audit-fixes-tests-guard-plan-a](repo-audit-fixes-plans/repo-audit-fixes-tests-guard-plan-a.en)
+### support-mouse-plans
+- [overview](support-mouse-plans/overview.en)
+- [support-mouse-components-plan-d](support-mouse-plans/support-mouse-components-plan-d.en)
+- [support-mouse-config-plan-a](support-mouse-plans/support-mouse-config-plan-a.en)
+- [support-mouse-gate-plan-e](support-mouse-plans/support-mouse-gate-plan-e.en)
+- [support-mouse-pane-resize-plan-b](support-mouse-plans/support-mouse-pane-resize-plan-b.en)
+- [support-mouse-text-area-plan-c](support-mouse-plans/support-mouse-text-area-plan-c.en)
 ### theme-layer-refactor-plans
 - [overview](theme-layer-refactor-plans/overview.en)
 - [theme-layer-refactor-baseline-plan-a](theme-layer-refactor-plans/theme-layer-refactor-baseline-plan-a.en)
@@ -266,6 +297,12 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [2026-10-07-repo-architecture-audit](2026-10-07-repo-architecture-audit.en)
 - [2026-10-07-smoke-set-options-matrix](2026-10-07-smoke-set-options-matrix.en)
 - [2026-10-08-pr64-test-perf-ai-review](2026-10-08-pr64-test-perf-ai-review.en)
+- [2026-10-09-pr67-big-module-split-ai-review](2026-10-09-pr67-big-module-split-ai-review.en)
+- [2026-10-10-multi-cursor](2026-10-10-multi-cursor.en)
+- [2026-10-10-pr70-multi-cursor-ai-review](2026-10-10-pr70-multi-cursor-ai-review.en)
+- [2026-10-10-pr70-multi-cursor-doc-hygiene-ai-review](2026-10-10-pr70-multi-cursor-doc-hygiene-ai-review.en)
+- [2026-10-10-pr70-multi-cursor-selection-ai-review](2026-10-10-pr70-multi-cursor-selection-ai-review.en)
+- [2026-10-10-scrollbar-theme](2026-10-10-scrollbar-theme.en)
 - [README](README.en)
 - [legacy-issues](legacy-issues.en)
 

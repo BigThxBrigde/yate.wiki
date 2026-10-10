@@ -9,6 +9,7 @@
   - [yate 架构总览](yate-architecture.zh)
 - **重构计划**
   - [app-capability-injection-plan（消除 App[Any]/App[object] 与流程模块 self.app）](app-capability-injection-plan.zh)
+  - [big-module-split 计划（issue IKK5F7）](big-module-split-plan.zh)
   - [Callable 别名化方案（issue IKJUWP）](callable-aliases-plan.zh)
   - [双语 Changelog 自动维护与运行时展示实施计划](changelog-plan.zh)
   - [system-clipboard PR #45 第二轮评审修复方案](clipboard-review-round2-fixes-plan.zh)
@@ -23,6 +24,7 @@
   - [pack 脚本 `--dist` 产物归集选项实施计划](dist-copy-plan.zh)
   - [doc_plans_naming_convention_plan](doc-plans-naming-convention-plan.zh)
   - [doc-review-sweep 方案（全量文档 review 整理）](doc-review-sweep-plan.zh)
+  - [editor_syntax 语言注册表上提 — 实施方案](editor-syntax-langdefs-plan.zh)
   - [fancy_sym 方案：终端屏保模式（bisqwit mario.cc 风格精灵巡游）](fancy-sym-plan.zh)
   - [fancy-sym 评审问题修复计划（review-fixes）](fancy-sym-review-fixes-plan.zh)
   - [修复文件夹删除未通知 LSP](fix-folder-deletion-lsp-notify-plan.zh)
@@ -32,6 +34,7 @@
   - [计划：分层日志增强（issue IKIN1Z）](logging-for-layers-plan.zh)
   - [日志系统实现方案：Python logging 落盘（YATE_TRACE）](logs-impl-plan.zh)
   - [editor_lsp：LSP 支持（autocomplete + diagnostics）实施计划](lsp-support-plan.zh)
+  - [multi-cursor 评审修复方案（PR !70 AI 队友评审）](multi-cursor-review-fixes-plan.zh)
   - [Overlay Theme Consistency — Implementation Plan](overlay-theme-consistency-plan.zh)
   - [yate 计划文档索引（.trae/documents）](overview.zh)
   - [pack-bundle-layout-plan（issue IKJPVB：打包产物瘦身 + 单目录扁平布局）](pack-bundle-layout-plan.zh)
@@ -44,6 +47,7 @@
   - [PR !59 评审修复计划（pack wiki 进度刷新分支）](pr59-pack-wiki-refresh-review-fixes-plan.zh)
   - [PR !60 评审修复方案（ctrlp-preview review fixes）](pr60-ctrlp-preview-review-fixes-plan.zh)
   - [PR !64 评审修复方案（pr64-test-perf-review-fixes）— 2026-10-08](pr64-test-perf-review-fixes-plan.zh)
+  - [preview-scrollbar-slim 方案](preview-scrollbar-slim-plan.zh)
   - [py-style-audit-plan](py-style-audit-plan.zh)
   - [pyright Linux 平台报错修复计划（pipeline-145）](pyright-linux-platform-fix-plan.zh)
   - [测试迁移 pytest 与 ~/.yate 隔离实施计划](pytest-isolation-plan.zh)
@@ -86,6 +90,8 @@
   - [yate：yaterc 配置系统 + 严格 pyright 类型检查 + VSCode 风格改版 + keymap 更名 vsc](yaterc-pyright-plan.zh)
 - **计划集**
   - **app-layering-refactoring-plans** — [总纲](app-layering-refactoring-plans/overview.zh)（8 篇）
+  - **big-module-split-plans** — [总纲](big-module-split-plans/overview.zh)（7 篇）
+  - **closure-sweep-plans** — [总纲](closure-sweep-plans/overview.zh)（4 篇）
   - **code-review-fix-p1-plans** — [总纲](code-review-fix-p1-plans/overview.zh)（8 篇）
   - **code-review-fix-p2-plans** — [总纲](code-review-fix-p2-plans/overview.zh)（8 篇）
   - **code-review-fix-plans**（3 篇）
@@ -96,9 +102,11 @@
   - **editor-split-plans** — [总纲](editor-split-plans/overview.zh)（7 篇）
   - **fancy-sym-plans** — [总纲](fancy-sym-plans/overview.zh)（7 篇）
   - **keybinding-fix-wt-plans** — [总纲](keybinding-fix-wt-plans/overview.zh)（9 篇）
+  - **multi-cursor-plans** — [总纲](multi-cursor-plans/overview.zh)（6 篇）
   - **python-312-upgrade-plans** — [总纲](python-312-upgrade-plans/overview.zh)（6 篇）
   - **remove-inline-default-css-plans** — [总纲](remove-inline-default-css-plans/overview.zh)（4 篇）
   - **repo-audit-fixes-plans** — [总纲](repo-audit-fixes-plans/overview.zh)（13 篇）
+  - **support-mouse-plans** — [总纲](support-mouse-plans/overview.zh)（6 篇）
   - **theme-layer-refactor-plans** — [总纲](theme-layer-refactor-plans/overview.zh)（5 篇）
   - **theme-ownership-refactoring-plans** — [总纲](theme-ownership-refactoring-plans/overview.zh)（7 篇）
 - **评审记录**
@@ -154,5 +162,11 @@
   - [仓库架构与结构全量评审（repo architecture audit）— 2026-10-07](2026-10-07-repo-architecture-audit.zh)
   - [冒烟存量失败修复：`set_options_matrix / keymap_warned` — 2026-10-07](2026-10-07-smoke-set-options-matrix.zh)
   - [Gitee PR !64 AI 队友评审（test-perf）— 2026-10-08](2026-10-08-pr64-test-perf-ai-review.zh)
+  - [Gitee PR !67 AI 队友评审（big-module-split）— 2026-10-09](2026-10-09-pr67-big-module-split-ai-review.zh)
+  - [评审记录：多光标任务（issue IKKJHH）](2026-10-10-multi-cursor.zh)
+  - [Gitee PR !70 AI 队友评审第二轮（multi-cursor）— 2026-10-10](2026-10-10-pr70-multi-cursor-ai-review.zh)
+  - [Gitee PR !70 AI 队友评审第四轮（multi-cursor 收尾润色）— 2026-10-10](2026-10-10-pr70-multi-cursor-doc-hygiene-ai-review.zh)
+  - [Gitee PR !70 AI 队友评审第三轮（multi-cursor 选区并存）— 2026-10-10](2026-10-10-pr70-multi-cursor-selection-ai-review.zh)
+  - [2026-10-10 scrollbar-theme 合并分支评审](2026-10-10-scrollbar-theme.zh)
   - [yate Code Review（评审总纲索引）](README.zh)
   - [yate Code Review — 历史问题（早期登记，无日期）](legacy-issues.zh)
