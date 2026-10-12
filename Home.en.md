@@ -14,6 +14,7 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [yate-architecture](yate-architecture.en)
 
 ## Refactoring plans
+- [abs-import-api-style-plan](abs-import-api-style-plan.en)
 - [app-capability-injection-plan](app-capability-injection-plan.en)
 - [big-module-split-plan](big-module-split-plan.en)
 - [callable-aliases-plan](callable-aliases-plan.en)
@@ -31,6 +32,7 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [doc-plans-naming-convention-plan](doc-plans-naming-convention-plan.en)
 - [doc-review-sweep-plan](doc-review-sweep-plan.en)
 - [editor-syntax-langdefs-plan](editor-syntax-langdefs-plan.en)
+- [extensions-split-plan](extensions-split-plan.en)
 - [fancy-sym-plan](fancy-sym-plan.en)
 - [fancy-sym-review-fixes-plan](fancy-sym-review-fixes-plan.en)
 - [fix-folder-deletion-lsp-notify-plan](fix-folder-deletion-lsp-notify-plan.en)
@@ -40,6 +42,7 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [logging-for-layers-plan](logging-for-layers-plan.en)
 - [logs-impl-plan](logs-impl-plan.en)
 - [lsp-support-plan](lsp-support-plan.en)
+- [lua-extensions-plan](lua-extensions-plan.en)
 - [multi-cursor-review-fixes-plan](multi-cursor-review-fixes-plan.en)
 - [overlay-theme-consistency-plan](overlay-theme-consistency-plan.en)
 - [overview](overview.en)
@@ -49,6 +52,8 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [pack-wiki-progress-refresh-plan](pack-wiki-progress-refresh-plan.en)
 - [pack-wiki-review-fixes-plan](pack-wiki-review-fixes-plan.en)
 - [path-space-handling-plan](path-space-handling-plan.en)
+- [perf-profiling-plan](perf-profiling-plan.en)
+- [perf-review-fixes-plan](perf-review-fixes-plan.en)
 - [pr47-review-fixes-plan](pr47-review-fixes-plan.en)
 - [pr59-pack-wiki-refresh-review-fixes-plan](pr59-pack-wiki-refresh-review-fixes-plan.en)
 - [pr60-ctrlp-preview-review-fixes-plan](pr60-ctrlp-preview-review-fixes-plan.en)
@@ -96,6 +101,11 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [yaterc-pyright-plan](yaterc-pyright-plan.en)
 
 ## Plan sets
+### abs-import-api-style-plans
+- [abs-import-api-style-rules-and-guards-plan-c](abs-import-api-style-plans/abs-import-api-style-rules-and-guards-plan-c.en)
+- [abs-import-api-style-tools-abs-import-plan-b](abs-import-api-style-plans/abs-import-api-style-tools-abs-import-plan-b.en)
+- [abs-import-api-style-yate-abs-import-plan-a](abs-import-api-style-plans/abs-import-api-style-yate-abs-import-plan-a.en)
+- [overview](abs-import-api-style-plans/overview.en)
 ### app-layering-refactoring-plans
 - [app-layering-refactoring-functional-tables-plan-c](app-layering-refactoring-plans/app-layering-refactoring-functional-tables-plan-c.en)
 - [app-layering-refactoring-gate-docs-plan-f](app-layering-refactoring-plans/app-layering-refactoring-gate-docs-plan-f.en)
@@ -303,6 +313,8 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [2026-10-10-pr70-multi-cursor-doc-hygiene-ai-review](2026-10-10-pr70-multi-cursor-doc-hygiene-ai-review.en)
 - [2026-10-10-pr70-multi-cursor-selection-ai-review](2026-10-10-pr70-multi-cursor-selection-ai-review.en)
 - [2026-10-10-scrollbar-theme](2026-10-10-scrollbar-theme.en)
+- [2026-10-12-full-review](2026-10-12-full-review.en)
+- [2026-10-12-perf-profiling](2026-10-12-perf-profiling.en)
 - [README](README.en)
 - [legacy-issues](legacy-issues.en)
 

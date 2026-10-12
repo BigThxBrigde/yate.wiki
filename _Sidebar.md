@@ -8,6 +8,7 @@
   - [Textual 框架钩子：`YateApp` 中"零引用"成员的由来](textual-framework-hooks.zh)
   - [yate 架构总览](yate-architecture.zh)
 - **重构计划**
+  - [abs-import-api-style 主计划（issue IKKS4C）](abs-import-api-style-plan.zh)
   - [app-capability-injection-plan（消除 App[Any]/App[object] 与流程模块 self.app）](app-capability-injection-plan.zh)
   - [big-module-split 计划（issue IKK5F7）](big-module-split-plan.zh)
   - [Callable 别名化方案（issue IKJUWP）](callable-aliases-plan.zh)
@@ -25,6 +26,7 @@
   - [doc_plans_naming_convention_plan](doc-plans-naming-convention-plan.zh)
   - [doc-review-sweep 方案（全量文档 review 整理）](doc-review-sweep-plan.zh)
   - [editor_syntax 语言注册表上提 — 实施方案](editor-syntax-langdefs-plan.zh)
+  - [extensions-split-plan：拆分 services/extensions.py（A11 预防性拆分）](extensions-split-plan.zh)
   - [fancy_sym 方案：终端屏保模式（bisqwit mario.cc 风格精灵巡游）](fancy-sym-plan.zh)
   - [fancy-sym 评审问题修复计划（review-fixes）](fancy-sym-review-fixes-plan.zh)
   - [修复文件夹删除未通知 LSP](fix-folder-deletion-lsp-notify-plan.zh)
@@ -34,6 +36,7 @@
   - [计划：分层日志增强（issue IKIN1Z）](logging-for-layers-plan.zh)
   - [日志系统实现方案：Python logging 落盘（YATE_TRACE）](logs-impl-plan.zh)
   - [editor_lsp：LSP 支持（autocomplete + diagnostics）实施计划](lsp-support-plan.zh)
+  - [lua-extensions-plan：扩展系统支持 Lua 脚本（issue IKKS1D）](lua-extensions-plan.zh)
   - [multi-cursor 评审修复方案（PR !70 AI 队友评审）](multi-cursor-review-fixes-plan.zh)
   - [Overlay Theme Consistency — Implementation Plan](overlay-theme-consistency-plan.zh)
   - [yate 计划文档索引（.trae/documents）](overview.zh)
@@ -43,6 +46,8 @@
   - [pack wiki 进度实时刷新修复方案（issue IKJPEK 评论）](pack-wiki-progress-refresh-plan.zh)
   - [pack-wiki 评审修复计划（PR #39 AI 队友审查项）](pack-wiki-review-fixes-plan.zh)
   - [path-space-handling-plan（路径空格检测与修复，issue IKJK0B）](path-space-handling-plan.zh)
+  - [yate 性能分析与修复方案（issue IKKSHY）](perf-profiling-plan.zh)
+  - [perf 分支 pre-review 修复方案（perf-review-fixes）](perf-review-fixes-plan.zh)
   - [PR #47 评审修复方案（pr47-review-fixes）](pr47-review-fixes-plan.zh)
   - [PR !59 评审修复计划（pack wiki 进度刷新分支）](pr59-pack-wiki-refresh-review-fixes-plan.zh)
   - [PR !60 评审修复方案（ctrlp-preview review fixes）](pr60-ctrlp-preview-review-fixes-plan.zh)
@@ -89,6 +94,7 @@
   - [Windows Terminal 键位失效修复计划（IKH1RA）](wt-keybinding-fix-plan.zh)
   - [yate：yaterc 配置系统 + 严格 pyright 类型检查 + VSCode 风格改版 + keymap 更名 vsc](yaterc-pyright-plan.zh)
 - **计划集**
+  - **abs-import-api-style-plans** — [总纲](abs-import-api-style-plans/overview.zh)（4 篇）
   - **app-layering-refactoring-plans** — [总纲](app-layering-refactoring-plans/overview.zh)（8 篇）
   - **big-module-split-plans** — [总纲](big-module-split-plans/overview.zh)（7 篇）
   - **closure-sweep-plans** — [总纲](closure-sweep-plans/overview.zh)（4 篇）
@@ -168,5 +174,7 @@
   - [Gitee PR !70 AI 队友评审第四轮（multi-cursor 收尾润色）— 2026-10-10](2026-10-10-pr70-multi-cursor-doc-hygiene-ai-review.zh)
   - [Gitee PR !70 AI 队友评审第三轮（multi-cursor 选区并存）— 2026-10-10](2026-10-10-pr70-multi-cursor-selection-ai-review.zh)
   - [2026-10-10 scrollbar-theme 合并分支评审](2026-10-10-scrollbar-theme.zh)
+  - [yate 全仓库代码评审报告（2026-10-12）](2026-10-12-full-review.zh)
+  - [enh/perf-profiling 分支 pre-review（2026-10-12）](2026-10-12-perf-profiling.zh)
   - [yate Code Review（评审总纲索引）](README.zh)
   - [yate Code Review — 历史问题（早期登记，无日期）](legacy-issues.zh)

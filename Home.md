@@ -14,6 +14,7 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [yate 架构总览](yate-architecture.zh)
 
 ## 重构计划
+- [abs-import-api-style 主计划（issue IKKS4C）](abs-import-api-style-plan.zh)
 - [app-capability-injection-plan（消除 App[Any]/App[object] 与流程模块 self.app）](app-capability-injection-plan.zh)
 - [big-module-split 计划（issue IKK5F7）](big-module-split-plan.zh)
 - [Callable 别名化方案（issue IKJUWP）](callable-aliases-plan.zh)
@@ -31,6 +32,7 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [doc_plans_naming_convention_plan](doc-plans-naming-convention-plan.zh)
 - [doc-review-sweep 方案（全量文档 review 整理）](doc-review-sweep-plan.zh)
 - [editor_syntax 语言注册表上提 — 实施方案](editor-syntax-langdefs-plan.zh)
+- [extensions-split-plan：拆分 services/extensions.py（A11 预防性拆分）](extensions-split-plan.zh)
 - [fancy_sym 方案：终端屏保模式（bisqwit mario.cc 风格精灵巡游）](fancy-sym-plan.zh)
 - [fancy-sym 评审问题修复计划（review-fixes）](fancy-sym-review-fixes-plan.zh)
 - [修复文件夹删除未通知 LSP](fix-folder-deletion-lsp-notify-plan.zh)
@@ -40,6 +42,7 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [计划：分层日志增强（issue IKIN1Z）](logging-for-layers-plan.zh)
 - [日志系统实现方案：Python logging 落盘（YATE_TRACE）](logs-impl-plan.zh)
 - [editor_lsp：LSP 支持（autocomplete + diagnostics）实施计划](lsp-support-plan.zh)
+- [lua-extensions-plan：扩展系统支持 Lua 脚本（issue IKKS1D）](lua-extensions-plan.zh)
 - [multi-cursor 评审修复方案（PR !70 AI 队友评审）](multi-cursor-review-fixes-plan.zh)
 - [Overlay Theme Consistency — Implementation Plan](overlay-theme-consistency-plan.zh)
 - [yate 计划文档索引（.trae/documents）](overview.zh)
@@ -49,6 +52,8 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [pack wiki 进度实时刷新修复方案（issue IKJPEK 评论）](pack-wiki-progress-refresh-plan.zh)
 - [pack-wiki 评审修复计划（PR #39 AI 队友审查项）](pack-wiki-review-fixes-plan.zh)
 - [path-space-handling-plan（路径空格检测与修复，issue IKJK0B）](path-space-handling-plan.zh)
+- [yate 性能分析与修复方案（issue IKKSHY）](perf-profiling-plan.zh)
+- [perf 分支 pre-review 修复方案（perf-review-fixes）](perf-review-fixes-plan.zh)
 - [PR #47 评审修复方案（pr47-review-fixes）](pr47-review-fixes-plan.zh)
 - [PR !59 评审修复计划（pack wiki 进度刷新分支）](pr59-pack-wiki-refresh-review-fixes-plan.zh)
 - [PR !60 评审修复方案（ctrlp-preview review fixes）](pr60-ctrlp-preview-review-fixes-plan.zh)
@@ -96,6 +101,11 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [yate：yaterc 配置系统 + 严格 pyright 类型检查 + VSCode 风格改版 + keymap 更名 vsc](yaterc-pyright-plan.zh)
 
 ## 计划集
+### abs-import-api-style-plans
+- [plan-c：规则落盘 + 架构守卫 + 议题 2/3 审查记录（wave-2）](abs-import-api-style-plans/abs-import-api-style-rules-and-guards-plan-c.zh)
+- [plan-b：tools/ 包相对导入转绝对导入（wave-1）](abs-import-api-style-plans/abs-import-api-style-tools-abs-import-plan-b.zh)
+- [plan-a：yate/ 包相对导入转绝对导入（wave-1）](abs-import-api-style-plans/abs-import-api-style-yate-abs-import-plan-a.zh)
+- [abs-import-api-style 子计划总纲](abs-import-api-style-plans/overview.zh)
 ### app-layering-refactoring-plans
 - [Plan C — 函数化的表与流程：`populate` / `register_commands` / 补全 / 扩展](app-layering-refactoring-plans/app-layering-refactoring-functional-tables-plan-c.zh)
 - [Plan F — 门禁与文档](app-layering-refactoring-plans/app-layering-refactoring-gate-docs-plan-f.zh)
@@ -303,6 +313,8 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [Gitee PR !70 AI 队友评审第四轮（multi-cursor 收尾润色）— 2026-10-10](2026-10-10-pr70-multi-cursor-doc-hygiene-ai-review.zh)
 - [Gitee PR !70 AI 队友评审第三轮（multi-cursor 选区并存）— 2026-10-10](2026-10-10-pr70-multi-cursor-selection-ai-review.zh)
 - [2026-10-10 scrollbar-theme 合并分支评审](2026-10-10-scrollbar-theme.zh)
+- [yate 全仓库代码评审报告（2026-10-12）](2026-10-12-full-review.zh)
+- [enh/perf-profiling 分支 pre-review（2026-10-12）](2026-10-12-perf-profiling.zh)
 - [yate Code Review（评审总纲索引）](README.zh)
 - [yate Code Review — 历史问题（早期登记，无日期）](legacy-issues.zh)
 
