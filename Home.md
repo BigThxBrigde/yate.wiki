@@ -36,6 +36,7 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [fancy_sym 方案：终端屏保模式（bisqwit mario.cc 风格精灵巡游）](fancy-sym-plan.zh)
 - [fancy-sym 评审问题修复计划（review-fixes）](fancy-sym-review-fixes-plan.zh)
 - [修复文件夹删除未通知 LSP](fix-folder-deletion-lsp-notify-plan.zh)
+- [full-review-fixes-plan（2026-10-12 全仓评审 issue 修复）](full-review-fixes-plan.zh)
 - [全语法高亮输入抖动一次性修复 实施计划](highlight-comment-flicker-plan.zh)
 - [input-assist 方案（issue IKJMQ2：输入辅助——成对符号自动补全 / 智能跳过 / 成对删除 / 选区包裹 / Python 自动缩进）](input-assist-plan.zh)
 - [input-assist 评审修复方案（python-code-review skill，2026-10-04）](input-assist-review-fixes-plan.zh)
@@ -47,6 +48,7 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [Overlay Theme Consistency — Implementation Plan](overlay-theme-consistency-plan.zh)
 - [yate 计划文档索引（.trae/documents）](overview.zh)
 - [pack-bundle-layout-plan（issue IKJPVB：打包产物瘦身 + 单目录扁平布局）](pack-bundle-layout-plan.zh)
+- [pack-lupa-plan.md — pack 打包自动携带 lupa（issue IKL2G6）](pack-lupa-plan.zh)
 - [pack wiki 工具增强方案（issue IKJPEK）](pack-wiki-parallel-translate-plan.zh)
 - [pack-wiki 计划：tools.pack 新增 wiki 生成器（双语项目 Wiki）](pack-wiki-plan.zh)
 - [pack wiki 进度实时刷新修复方案（issue IKJPEK 评论）](pack-wiki-progress-refresh-plan.zh)
@@ -232,6 +234,12 @@ yate（yet another terminal editor）项目的文档 Wiki，由 `python -m tools
 - [子计划 plan-a：规则与 docstring 修订（A3 / A11 / A18 / A20 登记）](repo-audit-fixes-plans/repo-audit-fixes-rules-docstring-plan-a.zh)
 - [子计划 plan-l：巨型测试文件拆分（A7）](repo-audit-fixes-plans/repo-audit-fixes-test-split-plan-e.zh)
 - [子计划 plan-b：测试守护与覆盖说明（A6 守护测试 / A17 tests README）](repo-audit-fixes-plans/repo-audit-fixes-tests-guard-plan-a.zh)
+### split-module-tests-plans
+- [split-module-tests 总纲（issue IKKS9X：新拆分子模块的单元测试与冒烟测试）](split-module-tests-plans/overview.zh)
+- [plan-a：editor_view 拆分子模块单元测试（wave-1）](split-module-tests-plans/split-module-tests-editor-view-plan-a.zh)
+- [plan-b：L0 纯函数与配置解析单元测试（wave-1）](split-module-tests-plans/split-module-tests-l0-pure-plan-b.zh)
+- [plan-c：services/extension 拆分子模块单元测试（wave-1）](split-module-tests-plans/split-module-tests-services-plan-c.zh)
+- [plan-d：新增冒烟 scenario（wave-2，串行）](split-module-tests-plans/split-module-tests-smoke-plan-d.zh)
 ### support-mouse-plans
 - [support-mouse 总纲（Gitee issue IKJRFK：全面支持鼠标操作）](support-mouse-plans/overview.zh)
 - [support-mouse plan-d：其余组件鼠标补齐（wave-2）](support-mouse-plans/support-mouse-components-plan-d.zh)

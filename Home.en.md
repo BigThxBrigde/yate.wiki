@@ -36,6 +36,7 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [fancy-sym-plan](fancy-sym-plan.en)
 - [fancy-sym-review-fixes-plan](fancy-sym-review-fixes-plan.en)
 - [fix-folder-deletion-lsp-notify-plan](fix-folder-deletion-lsp-notify-plan.en)
+- [full-review-fixes-plan](full-review-fixes-plan.en)
 - [highlight-comment-flicker-plan](highlight-comment-flicker-plan.en)
 - [input-assist-plan](input-assist-plan.en)
 - [input-assist-review-fixes-plan](input-assist-review-fixes-plan.en)
@@ -47,6 +48,7 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [overlay-theme-consistency-plan](overlay-theme-consistency-plan.en)
 - [overview](overview.en)
 - [pack-bundle-layout-plan](pack-bundle-layout-plan.en)
+- [pack-lupa-plan](pack-lupa-plan.en)
 - [pack-wiki-parallel-translate-plan](pack-wiki-parallel-translate-plan.en)
 - [pack-wiki-plan](pack-wiki-plan.en)
 - [pack-wiki-progress-refresh-plan](pack-wiki-progress-refresh-plan.en)
@@ -232,6 +234,12 @@ Documentation wiki for yate, yet another terminal editor built on Textual. Gener
 - [repo-audit-fixes-rules-docstring-plan-a](repo-audit-fixes-plans/repo-audit-fixes-rules-docstring-plan-a.en)
 - [repo-audit-fixes-test-split-plan-e](repo-audit-fixes-plans/repo-audit-fixes-test-split-plan-e.en)
 - [repo-audit-fixes-tests-guard-plan-a](repo-audit-fixes-plans/repo-audit-fixes-tests-guard-plan-a.en)
+### split-module-tests-plans
+- [overview](split-module-tests-plans/overview.en)
+- [split-module-tests-editor-view-plan-a](split-module-tests-plans/split-module-tests-editor-view-plan-a.en)
+- [split-module-tests-l0-pure-plan-b](split-module-tests-plans/split-module-tests-l0-pure-plan-b.en)
+- [split-module-tests-services-plan-c](split-module-tests-plans/split-module-tests-services-plan-c.en)
+- [split-module-tests-smoke-plan-d](split-module-tests-plans/split-module-tests-smoke-plan-d.en)
 ### support-mouse-plans
 - [overview](support-mouse-plans/overview.en)
 - [support-mouse-components-plan-d](support-mouse-plans/support-mouse-components-plan-d.en)

@@ -30,6 +30,7 @@
   - [fancy_sym 方案：终端屏保模式（bisqwit mario.cc 风格精灵巡游）](fancy-sym-plan.zh)
   - [fancy-sym 评审问题修复计划（review-fixes）](fancy-sym-review-fixes-plan.zh)
   - [修复文件夹删除未通知 LSP](fix-folder-deletion-lsp-notify-plan.zh)
+  - [full-review-fixes-plan（2026-10-12 全仓评审 issue 修复）](full-review-fixes-plan.zh)
   - [全语法高亮输入抖动一次性修复 实施计划](highlight-comment-flicker-plan.zh)
   - [input-assist 方案（issue IKJMQ2：输入辅助——成对符号自动补全 / 智能跳过 / 成对删除 / 选区包裹 / Python 自动缩进）](input-assist-plan.zh)
   - [input-assist 评审修复方案（python-code-review skill，2026-10-04）](input-assist-review-fixes-plan.zh)
@@ -41,6 +42,7 @@
   - [Overlay Theme Consistency — Implementation Plan](overlay-theme-consistency-plan.zh)
   - [yate 计划文档索引（.trae/documents）](overview.zh)
   - [pack-bundle-layout-plan（issue IKJPVB：打包产物瘦身 + 单目录扁平布局）](pack-bundle-layout-plan.zh)
+  - [pack-lupa-plan.md — pack 打包自动携带 lupa（issue IKL2G6）](pack-lupa-plan.zh)
   - [pack wiki 工具增强方案（issue IKJPEK）](pack-wiki-parallel-translate-plan.zh)
   - [pack-wiki 计划：tools.pack 新增 wiki 生成器（双语项目 Wiki）](pack-wiki-plan.zh)
   - [pack wiki 进度实时刷新修复方案（issue IKJPEK 评论）](pack-wiki-progress-refresh-plan.zh)
@@ -112,6 +114,7 @@
   - **python-312-upgrade-plans** — [总纲](python-312-upgrade-plans/overview.zh)（6 篇）
   - **remove-inline-default-css-plans** — [总纲](remove-inline-default-css-plans/overview.zh)（4 篇）
   - **repo-audit-fixes-plans** — [总纲](repo-audit-fixes-plans/overview.zh)（13 篇）
+  - **split-module-tests-plans** — [总纲](split-module-tests-plans/overview.zh)（5 篇）
   - **support-mouse-plans** — [总纲](support-mouse-plans/overview.zh)（6 篇）
   - **theme-layer-refactor-plans** — [总纲](theme-layer-refactor-plans/overview.zh)（5 篇）
   - **theme-ownership-refactoring-plans** — [总纲](theme-ownership-refactoring-plans/overview.zh)（7 篇）
