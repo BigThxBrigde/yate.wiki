@@ -1,26 +1,12 @@
-# Pre-existing smoke-test failure fix: `set_options_matrix / keymap_warned` — 2026-10-07
+# Smoke Test Pre-existing Failure Fix: `set_options_matrix / keymap_warned` — 2026-10-07
 
+> Discovery path: Hit during the independent review phase of issue IKJUWP (callback aliasing), branch `ref/callable-aliases`, when `code-review-expert` ran the full smoke test; the review reproduced the same failure on a clean `master` export, confirming it is **unrelated to this branch** and is a pre-existing defect (latent since `8b529d4`).
 
-
-> Discovery path: independent review step of issue IKJUWP (callback aliasing) on branch `ref/callable-aliases`,
-
-> hit when `code-review-expert` ran the full smoke test; the review reproduced the same failure on a clean export of `master`,
-
-> confirming it is **unrelated to this branch** — a pre-existing defect (latent since `8b529d4`).
-
-> Related plan: [callable-aliases-plan.md](../documents/callable-aliases-plan.md) §nine gating table.
-
-
+> Related plan: [callable-aliases-plan.md](../documents/callable-aliases-plan.md) §9 Gate Table.
 
 ## I. Symptom
 
-
-
-`python -m tools.smoke_test run --skip-slow` full smoke run: 101/102 scenarios,
-
-1235/1236 checks, the only failing item
-
-
+`python -m tools.smoke_test run --skip-slow` full smoke test: 101/102 scenarios, 1235/1236 checks, single failing item
 
 ```
 
@@ -28,19 +14,11 @@ set_options_matrix / keymap_warned   expected True / actual False
 
 ```
 
-
-
 Re-running the single scenario also fails (unrelated to concurrency, ruling out timing-related flakiness).
 
+## II. Root Cause (Evidence Chain)
 
-
-## II. Root cause (evidence chain)
-
-
-
-The failing assertion is at `tools/smoke_test/scenarios/view.py:113` (before the fix):
-
-
+The failing assertion is located at `tools/smoke_test/scenarios/view.py:113` (before fix):
 
 ```python
 
@@ -50,11 +28,7 @@ checks.append(Check("keymap_warned", True, "unknown keymap" in message_text(app)
 
 ```
 
-
-
 The actual message for `:set keymap=nope` is determined by the **option table** (`yate/commands.py:268-270`):
-
-
 
 ```python
 
@@ -66,57 +40,31 @@ if parsed is None:
 
 ```
 
+And the option's `invalid_message` is `"keymap must be vsc or vim"` from `yate/config.py:264`
 
-
-And this option's `invalid_message` is `"keymap must be vsc or vim"` from `yate/config.py:264`
-
-— `_parse_keymap` returns `None` for unregistered names, taking the "invalid value" branch,
-
-**not** the `unknown keymap: ... (vsc|vim)` message at `yate/editor.py:750`
+— `_parse_keymap` returns `None` for unregistered names, taking the "invalid value" branch, **not** the `unknown keymap: ... (vsc|vim)` message at `yate/editor.py:750`
 
 (the latter belongs to the `:keymap <name>` command path, still in use to this day; the two paths have always had different wording).
 
-
-
 Timeline forensics:
 
-
-
 ```
 
-git log -S "unknown keymap"          -- yate tools tests → 42d9b12 / 9fa5ac8 / 5c22c8d / ef1d964（断言与旧文案同期）
+git log -S "unknown keymap"          -- yate tools tests → 42d9b12 / 9fa5ac8 / 5c22c8d / ef1d964 (assertion and old wording contemporaneous)
 
-git log -S "keymap must be vsc or vim" -- yate tools tests → 8b529d4（表驱动 :set，A8/A9）
+git log -S "keymap must be vsc or vim" -- yate tools tests → 8b529d4 (table-driven :set, A8/A9)
 
 ```
-
-
 
 `8b529d4 refactor(config): split the loader into yaterc.py and table-drive :set`
 
-moved the parsing and messages into `SET_OPTION_SPECS`, changing the wording, while the smoke assertion remained pinned to the old string,
+moved parsing and messaging into `SET_OPTION_SPECS`, changing the wording accordingly, while the smoke assertion was still pinned to the old string, causing it to fail consistently from then on. In `tools/smoke_test/smoke_baselines/set_options_matrix.json`, `keymap_warned` is recorded as `ok: true` — that is a baseline captured before A8; the baseline serves only as a reference and does not participate in the verdict, so the failure was always masked by "the baseline says it's good."
 
-causing it to fail consistently from then on. In `tools/smoke_test/smoke_baselines/set_options_matrix.json`,
-
-`keymap_warned` is recorded as `ok: true` — that is a baseline recorded before A8; the baseline only serves as a reference and is not used for pass/fail judgment,
-
-so the failure was always masked by "the baseline says it's good."
-
-
-
-Conclusion: **the product behavior is correct, the test assertion is stale**. The fix direction is to fix the assertion, not to revert the message to the old wording
-
-(the table-driven wording is intentional design and is consistent with the `invalid_message` of other options).
-
-
+Conclusion: **Product behavior is correct; the test assertion is stale.** The fix is to correct the assertion, not to revert the message to the old wording (the table-driven wording is intentional and consistent with other options' `invalid_message`).
 
 ## III. Fix
 
-
-
-`tools/smoke_test/scenarios/view.py` — the assertion is changed to **follow the option table** instead of pinning a literal:
-
-
+`tools/smoke_test/scenarios/view.py` — the assertion now **follows the option table** instead of pinning a literal:
 
 ```python
 
@@ -136,51 +84,23 @@ from yate.commands import SET_OPTION_INDEX
 
 ```
 
+This way the assertion still verifies the contract that "an invalid keymap is rejected **and** the user sees the message agreed in the table," but a future wording change will no longer cause the smoke test to fail consistently. The baseline file needs no change: both label and expected are unchanged, and after the fix the actual value returns to `true`, consistent with the baseline.
 
+Ruling out collateral issues: the same scenario's `option_warned` (`"unknown option"`) corresponds to `yate/commands.py:266`, which was untouched by A8 and has always passed in the full smoke test, so it remains as-is.
 
-This way the assertion still verifies the contract that "an illegal keymap is rejected **and** the user sees the message agreed in the table",
+## IV. Verification (run by main agent personally, within worktree `.venv`)
 
-but changing the wording next time will no longer cause the smoke test to fail consistently. The baseline file needs no change: neither label nor expected changed,
-
-after the fix the actual value returns to `true`, consistent with the baseline.
-
-
-
-Ruling out collateral issues: the `option_warned` (`"unknown option"`) in the same scenario corresponds to
-
-`yate/commands.py:266`, which was not touched by A8; it has always passed in the full smoke run and remains as-is.
-
-
-
-## IV. Verification (run by the main agent personally, within the worktree `.venv`)
-
-
-
-| Command | Exit code | Result |
+| Command | Exit Code | Result |
 |---|---|---|
 | `python -m tools.smoke_test run --scenario set_options_matrix --no-color` | 0 | **16/16 checks**, including `keymap_warned = True` |
-| `python -m tools.smoke_test run --skip-slow --no-color` | 0 | **102/102 scenarios, 1236/1236 checks** (before fix 101/102) |
+| `python -m tools.smoke_test run --skip-slow --no-color` | 0 | **102/102 scenarios, 1236/1236 checks** (101/102 before fix) |
 | `python -m pyright yate/ tests/ tools/` | 0 | `0 errors` |
-| `python -m pytest tests/ -q` | 0 | all green (pure test-code change, product source unchanged) |
+| `python -m pytest tests/ -q` | 0 | All green (test code only changed, product source unchanged) |
 
+## V. Lessons Beyond the Immediate Fix
 
+The same batch audited other points that might have suffered similar rot; the conclusion is no change needed:
 
-## V. Generalization
-
-
-
-Checked the other points that might have suffered similar rot in the same batch; the conclusion is no change needed:
-
-
-
-- Across the whole repo, only this one assertion pins the `:set` option-table wording (`grep "unknown keymap"` only hits
-
-  the other command path at `yate/editor.py:750` and this scenario);
-
-- the wording hit by other smoke assertions (`unknown option`, `keymap`, `theme`, `terminal_height`, etc.)
-
-  all come from code paths not rewritten by A8/A9;
-
-- suggested follow-up (not done, out of scope for this task): if the smoke baseline were changed to "participate in judgment" rather than pure reference,
-
-  such stale assertions would be exposed at recording time; the change scope involves baseline comparison logic and needs a separate initiative.
+- Across the whole repo, only this one assertion pins a `:set` option-table wording (`grep "unknown keymap"` only hits the other command path at `yate/editor.py:750` and this scenario);
+- The other smoke assertions' wording (`unknown option`, `keymap`, `theme`, `terminal_height`, etc.) all come from code paths not rewritten by A8/A9;
+- Suggested follow-up (not done, out of scope for this task): if the smoke baseline were changed from "reference only" to "participating in verdict," such stale assertions would surface at recording time; the change touches baseline comparison logic and needs a separate initiative.

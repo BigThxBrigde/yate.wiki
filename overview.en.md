@@ -1,58 +1,72 @@
 # yate Plan Document Index (.trae/documents)
 
-This directory holds **plan and planning documents**: one main plan per task `<task>-plan.md`; for larger efforts, split by wave into a sub-plan directory `<task>-plans/` (overview `overview.md` + sub-plans `<task>-<subtask>-plan-<a|b|c...>.md`, where the letter is unique within the directory).
+This directory holds **plan and design documents**: one main plan per task `<task>-plan.md`; for larger tasks, split into sub-plan directories `<task>-plans/` by wave (index `overview.md` + sub-plans `<task>-<subtask>-plan-<a|b|c...>.md`, the letter position being unique within the directory).
 
-**Every document has a uniform, searchable status block in its header**:
+**Every document header carries a uniform, searchable status block**:
 
 ```text
 
-> **Implementation Status**: <icon> <status> —— <verification date and basis>
+> **实施状态**：<图标> <状态> —— <核对日期与依据>
 
 ```
 
 Status takes four values: **Implemented / Partially Implemented / Not Implemented / Superseded**. This index is generated from the same data by `tools/_gen_index.py`, so it will not drift from the document headers.
 
-2026-10-05 full verification: each document was checked line by line against its code artifacts for consistency.
+2026-10-05 full audit: each document was compared entry-by-entry against the code artifacts to verify consistency.
 
 > **Review records are not in this directory**; see [`.trae/reviews/`](../reviews/README.md).
 
 ---
 
-## I. Status At-a-Glance
+## I. Status Overview
 
 - ✅ **Implemented**: 134 documents
+
 - 🟡 **Partially Implemented**: 4 documents
+
 - ❌ **Not Implemented**: 2 documents
+
 - ↩️ **Superseded**: 7 documents
+
 - **Total**: 147 documents
 
 ---
 
 ## II. Topic: Not Implemented / Partially Implemented / Superseded
 
-Before referencing any artifact paths from these documents, first verify the file exists per the basis given in its status block.
+Before referencing artifact paths from these documents, verify against the basis in the status block whether the files actually exist.
 
 ### 🟡 Partially Implemented (4 documents)
 
-- [`keybinding-fix-wt-plans/keybinding-fix-wt-gates-matrix-plan-e.md`](keybinding-fix-wt-plans/keybinding-fix-wt-gates-matrix-plan-e.md) —— automated part implemented; SP5 on-device matrix pending manual work (see At-a-Glance #10 above)
-- [`keybinding-fix-wt-plans/overview.md`](keybinding-fix-wt-plans/overview.md) —— SP1–SP5 automation implemented; three-terminal on-device manual matrix not executed (`.trae/reviews/README.md` At-a-Glance #10)
+- [`keybinding-fix-wt-plans/keybinding-fix-wt-gates-matrix-plan-e.md`](keybinding-fix-wt-plans/keybinding-fix-wt-gates-matrix-plan-e.md) —— automation portion implemented; SP5 real-device matrix pending manual work (same as overview #10)
+
+- [`keybinding-fix-wt-plans/overview.md`](keybinding-fix-wt-plans/overview.md) —— SP1–SP5 automation implemented; three-terminal real-device manual matrix not executed (`.trae/reviews/README.md` overview #10)
+
 - [`win-keybinding-protocol-plan.md`](win-keybinding-protocol-plan.md) —— `keyproto/` has 5 modules landed; `kitty.py`, `negotiate.py`, `--key-protocol`, `tools/probe_keys.py` not landed
+
 - [`wt-keybinding-fix-plan.md`](wt-keybinding-fix-plan.md) —— SP1–SP3 executed; subsequent roadmap taken over by `keybinding-fix-wt-plans/keybinding-fix-wt-steps-plan-g.md`
 
 ### ❌ Not Implemented (2 documents)
 
-- [`dap-support-plan.md`](dap-support-plan.md) —— `yate/editor_dap*` measured at zero files; `extensions/python_dap.py`, `yate/docs/dap.*.md` do not exist; `config.py` has no `debug_options`
-- [`highlight-comment-flicker-plan.md`](highlight-comment-flicker-plan.md) —— no dedicated artifacts; prerequisite `typing-flicker-debounce-plan.md` is implemented but this document was not done
+- [`dap-support-plan.md`](dap-support-plan.md) —— `yate/editor_dap*` has zero files in practice; `extensions/python_dap.py`, `yate/docs/dap.*.md` do not exist; `config.py` has no `debug_options`
+
+- [`highlight-comment-flicker-plan.md`](highlight-comment-flicker-plan.md) —— no dedicated artifacts; prerequisite `typing-flicker-debounce-plan.md` is implemented but this document is not done
 
 ### ↩️ Superseded (7 documents)
 
-- [`editor-refactoring-plans/overview.md`](editor-refactoring-plans/overview.md) —— historical overview; artifacts merged into `app-layering-refactoring-plans/` and `editor-split-plans/`
-- [`keybinding-fix-wt-plans/keybinding-fix-wt-key-reachability-plan-f.md`](keybinding-fix-wt-plans/keybinding-fix-wt-key-reachability-plan-f.md) —— root-cause hypothesis disproved by probe, superseded by `keybinding-fix-wt-steps-plan-g.md` in the same directory
+- [`editor-refactoring-plans/overview.md`](editor-refactoring-plans/overview.md) —— historical index; artifacts merged into `app-layering-refactoring-plans/` and `editor-split-plans/`
+
+- [`keybinding-fix-wt-plans/keybinding-fix-wt-key-reachability-plan-f.md`](keybinding-fix-wt-plans/keybinding-fix-wt-key-reachability-plan-f.md) —— root-cause hypothesis disproven by probe, superseded by `keybinding-fix-wt-steps-plan-g.md` in the same directory
+
 - [`logs-impl-plan.md`](logs-impl-plan.md) —— feature landed but not in `yate/tracing.py` as this document envisioned; actually in `yate/logs.py`
+
 - [`remove-type-checking-refactor.md`](remove-type-checking-refactor.md) —— superseded by the layering refactor starting 2026-09-22; `TYPE_CHECKING` cleared to zero and guarded by architecture tests
+
 - [`split-app-protocol-plan.md`](split-app-protocol-plan.md) —— plan completed; intermediate artifact `yate/interfaces.py` deleted with R2 and superseded by R8
-- [`theme-ownership-plan.md`](theme-ownership-plan.md) —— states "this file is no longer maintained"; sole source is `theme-ownership-refactoring-plans/overview.md`
-- [`unify-crash-tracing-plan.md`](unify-crash-tracing-plan.md) —— feature implemented, consolidated into the single module `yate/logs.py`
+
+- [`theme-ownership-plan.md`](theme-ownership-plan.md) —— explicitly states "this file is no longer maintained"; the sole source is `theme-ownership-refactoring-plans/overview.md`
+
+- [`unify-crash-tracing-plan.md`](unify-crash-tracing-plan.md) —— feature implemented, concentrated in the single module `yate/logs.py`
 
 ---
 
@@ -212,18 +226,24 @@ Before referencing any artifact paths from these documents, first verify the fil
 
 ## IV. Naming and Reference Conventions (Summary)
 
-For the full spec see `.trae/rules/doc-conventions.md`; key points:
+Full spec at `.trae/rules/doc-conventions.md`; key points:
 
-- Main plan `<task>-plan.md`; sub-plan directory `<task>-plans/` (**single level only**, no further nesting of `*-subplans/`); sub-plan `<task>-<subtask>-plan-<a|b|c...>.md`, where the letter is unique within the directory; sub-plan directory overview is fixed as `overview.md` (not `README.md`).
-- Filenames are ASCII lowercase hyphenated words; mixing dates with topics is forbidden; mixed Chinese-English is forbidden.
-- In-body references to in-repo files must use **relative paths** (relative to this document's own location); drive-letter paths, user directories, and repo-root absolute paths are forbidden; environment details must be sanitized to a portable form.
-- A single plan must not exceed 1 MB; if it does, it must be split per the sub-plan conventions.
+- Main plan `<task>-plan.md`; sub-plan directory `<task>-plans/` (**only one level**, no further nesting of `*-subplans/`); sub-plan `<task>-<subtask>-plan-<a|b|c...>.md`, the letter position unique within the directory; sub-plan directory index is fixed as `overview.md` (not `README.md`).
+
+- File names are always ASCII lowercase hyphenated words; mixing dates with topics is forbidden; mixed Chinese-English is forbidden.
+
+- In-body references to in-repo files must use **relative paths** (relative to this document's own location); drive-letter paths, user directories, and repo-root absolute paths are forbidden; environment info must be sanitized into portable wording.
+
+- A single plan must not exceed 1 MB; overflow must be split per the sub-plan convention.
 
 ---
 
 ## V. This Round (2026-10-05) Full Review Disposition Summary
 
-- **Naming**: 26 non-compliant files fixed — `P1-subplans/` / `P2-subplans/` nesting eliminated and renamed to `code-review-fix-p1-plans/` / `code-review-fix-p2-plans/`; `keybinding-fix-wt/` → `keybinding-fix-wt-plans/`; `issue_reply_IKH1RA.md` → `keybinding-fix-wt-issue-reply-plan-h.md`; `fix-folder-deletion-does-not-notify-LSP-plan.md` → `fix-folder-deletion-lsp-notify-plan.md`. Renames preserved directory depth, and inbound links were all synchronized.
-- **Relative links**: fixable cases (target exists but written as repo-root-relative, or missing a `../` level) were fixed; **genuinely dead** targets (`yate/app_features/*`, `yate/crash.py`, `.venv/.../textual/widget.py`, etc., already deleted or outside the repo) were left as-is per `doc-conventions` §5 "no special cleanup of legacy docs" and registered as a to-do.
-- **Status annotation**: all 147 documents had the unified status block injected; this index is the summary entry point.
-- **Unhandled items registered**: 3 one-off scripts inside `keybinding-fix-wt-plans/` (`win32im_probe.py`, `pb6_real_input_harness.py`, `verify_matrix.ps1`) are plan evidence attachments rather than documents; no corresponding form in the conventions, so they are retained in place.
+- **Naming**: 26 violating files corrected — `P1-subplans/` / `P2-subplans/` nesting eliminated and renamed to `code-review-fix-p1-plans/` / `code-review-fix-p2-plans/`; `keybinding-fix-wt/` → `keybinding-fix-wt-plans/`; `issue_reply_IKH1RA.md` → `keybinding-fix-wt-issue-reply-plan-h.md`; `fix-folder-deletion-does-not-notify-LSP-plan.md` → `fix-folder-deletion-lsp-notify-plan.md`. Renames preserved directory depth; inbound links were all synchronized.
+
+- **Relative links**: fixable ones (target exists but written as repo-root-relative, or missing one `../` level) were fixed; **truly dead** targets (`yate/app_features/*`, `yate/crash.py`, `.venv/.../textual/widget.py`, etc., already deleted or outside the repo) were left as-is per `doc-conventions` §V "no special sweep of legacy docs", and registered as TODOs.
+
+- **Status annotation**: all 147 documents had the uniform status block injected; this index is the summary entry point.
+
+- **Unhandled items registered**: within `keybinding-fix-wt-plans/`, 3 one-off scripts (`win32im_probe.py`, `pb6_real_input_harness.py`, `verify_matrix.ps1`) are plan evidence attachments rather than documents, have no corresponding form in the conventions, and are kept in place.

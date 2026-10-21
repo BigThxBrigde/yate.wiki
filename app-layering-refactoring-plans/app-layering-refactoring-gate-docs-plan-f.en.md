@@ -1,24 +1,21 @@
 # Plan F — Gates and Documentation
 
-
-> **Implementation status**: ✅ Implemented — verified in full on 2026-10-05: documentation self-description is consistent with code artifacts.
+> **Implementation status**: ✅ Implemented — 2026-10-05 full verification: documentation self-description is consistent with code artifacts.
 
 > Gates (measured 2026-09-23): `pyright yate/ tests/ tools/` 0 diagnostics · `pytest tests/ -q` all green ·
 
 > `--diag` / `--version` normal · smoke 62/62 scenarios, 651/651 checks. Results in §F.6.
 
-> **2026-09-28 verification review**: all four gates still green; smoke measured **89/89 scenarios, 932/932 checks**,
+> **2026-09-28 verification recheck**: all four gates still green; smoke measured as **89/89 scenarios, 932/932 checks**,
 
-> `pytest tests/` collected **1354** cases, `test_architecture.py` **20 passed**.
-
+> `pytest tests/` collects **1354** cases, `test_architecture.py` **20 passed**.
 
 ---
 
-
 ## F.1 Gate Commands
 
-
 ```
+
 python -m pyright yate/ tests/ tools/
 
 python -m pytest tests/ -q
@@ -28,47 +25,42 @@ python -m yate --diag
 python -m yate --version
 
 python -m yate --changelog zh
+
 ```
 
-On any failure: fix `yate/` first, then `tests/`, then `tools/`; rerun all four afterward.
-
+On any failure: fix `yate/` first, then `tests/`, then `tools/`; rerun all four after fixing.
 
 ## F.2 Smoke Checklist (manual / `tools/smoke_test`)
-
 
 1. Launch: empty buffer / `yate <file>` / `yate <dir>`
 
 2. explorer: `a` new file, `A` new directory, `r` rename, `d` delete (tab cleanup + didClose)
 
-3. terminal: `` Ctrl+` `` toggle, restart on keystroke after shell exits, `:set terminal_height=20`
+3. terminal: `` Ctrl+` `` toggle, key-restart after shell exits, `:set terminal_height=20`
 
-4. completion: Ctrl+Space / trigger on input / Esc to close / **when popup is open, keep typing to filter by new prefix, backspace re-queries, global shortcuts like `Ctrl+S` still work** (regression scenarios `regress_completion_staleness`, `regress_completion_popup_keys`)
+4. completion: Ctrl+Space / input trigger / Esc to close / **while popup is open, continue typing to filter by new prefix, backspace re-queries, global shortcuts like `Ctrl+S` still work** (regression scenarios `regress_completion_staleness`, `regress_completion_popup_keys`)
 
 5. vim: `i` / `Esc` / `:` / `/` / `Ctrl+w`
 
 6. commands: `:w` `:q` `:set theme=...` `:theme` `:files` `:diagnostics` `:explorer`
 
-7. extensions: `--ext <file>`, `~/.yate/extensions` (within an extension, `api.app` is now `ExtensionContext`, no longer `YateApp`)
+7. extensions: `--ext <file>`, `~/.yate/extensions` (inside extension `api.app` is now `ExtensionContext`, no longer `YateApp`)
 
 8. `yate --diag` / `--version` / `--changelog zh`
-
 
 Additional regressions (high-risk points in this round of changes):
 
 - **One keypress dispatches only once** (typing / vim mode switch must not produce "double movement")
 
-- Tab bar click to switch, breadcrumb width truncation
+- Tab-bar click to switch, breadcrumb width truncation
 
-- After theme switch, all overlays (help / manual / changelog / palette) have consistent colors
+- After theme switch, all overlays (help / manual / changelog / palette) share consistent colors
 
-
-### F.3.0 Identified Pending Fixes (2026-09-22 prescan; 2026-09-23 review: all 4 line numbers still hit precisely)
-
+### F.3.0 Identified Pending Changes (2026-09-22 pre-scan; 2026-09-23 recheck: 4 line numbers still hit precisely)
 
 > **2026-09-28 verification**: all 4 documentation changes in the table have landed — `yate/` repo-wide `ExtensionHost` **0 hits**,
 
 > `yate/docs/extensions.en.md` / `extensions.zh.md` rewritten to `ExtensionContext`.
-
 
 | Location | Current state | Should change to |
 |---|---|---|
@@ -76,28 +68,23 @@ Additional regressions (high-risk points in this round of changes):
 | `yate/docs/extensions.zh.md:163` | `\| api.app \| ExtensionHost \| 应用宿主接口（高级用法） \|` | `\| api.app \| ExtensionContext \| 扩展可驱动的具体服务（高级用法） \|` |
 | `yate/resources/manual.en.md:1088` | Access row contains `api.app` | Keep the entry name, note its type is `ExtensionContext` (fields same as extension docs) |
 | `yate/resources/manual.zh.md:989` | Same as above | Same as above |
-| `yate/resources/changelog.*.md` | `app_features` / `YateApp` in historical entries (lines 178/180/181/183 etc.) | **Do not change**: historical records, and the architecture test's text scan does not include `yate/resources/*.md` |
-
+| `yate/resources/changelog.*.md` | `app_features` / `YateApp` in historical entries (lines 178/180/181/183 etc.) | **No change**: historical record, and the architecture test's text scan does not include `yate/resources/*.md` |
 
 ## F.3 Documentation Sync
 
-
-> Plan documents are now consolidated under `.trae/documents/app-layering-refactoring-plans/` (overview `overview.md` + `plan_A`…`plan_F`).
-
+> Plan documents are now centrally collected under `.trae/documents/app-layering-refactoring-plans/` (overview `overview.md` + `plan_A`…`plan_F`).
 
 | File | Action |
 |---|---|
 | `yate/docs/extensions.en.md`, `extensions.zh.md` | Update `api.app`'s type description to `ExtensionContext` (currently written as **`ExtensionHost`**, which does not exist in code); list its fields (session / workspace / lsp / keymaps / actions / commands / message / run_shell / open_path / save), and change `api.keymaps`'s `dict[str, Keymap]` to `KeymapSet` |
-| `yate/resources/manual.en.md`, `manual.zh.md` | If they mention "application class / feature layer", change to "shell `YateApp` + orchestration layer `Editor`" |
-| `CHANGELOG.md`, `CHANGELOG.zh.md` | ⚠️ **These are generated artifacts, do not hand-edit** (the file header states "Generated by `python -m tools.changelog` — do not edit by hand"). Ran `python -m tools.changelog zh-commit 9fa5ac8 …` to register the Chinese summary + user-visible changes (`api.app` → `ExtensionContext`, `api.keymaps` → `KeymapSet`) into `tools/changelog/zh_overrides.json`; the unpublished section is refreshed uniformly by `generate` **at release time**, so currently lagging 55 commit(s) is expected, and `check` measured **exit 0**. **Note**: English entry bodies are taken only from commit subjects; to reflect this API change you would need a commit of the form `refactor(api)!: …` (or a `BREAKING CHANGE:` footer) |
-| `.trae/rules/architecture-boundaries.md` | ✅ Rewritten per the new layering (L0–L4 definitions, **R1–R11**, self-check list, regression-prevention list); R9's id list was completed during the 2026-09-23 audit. This document still lists `split-app-protocol-plan.md` as a **prior document** (not "update references to point to this directory"); the authoritative reference pointing to this directory is at the top of the document |
-| `app-layering-refactoring-plans/overview.md` | ✅ Updated to the master outline (fact baseline + layering + naming + dependency rules + Plan index + gates + risks) |
-| `app-layering-refactoring-plans/plan_A` – `plan_C` | ✅ Added landing records (the original index only had "completed", no docs) |
+| `yate/resources/manual.en.md`, `manual.zh.md` | If "application class / feature layer" is mentioned, change to "shell `YateApp` + orchestration layer `Editor`" |
+| `CHANGELOG.md`, `CHANGELOG.zh.md` | ⚠️ **Generated artifacts, do not hand-edit** (file header reads "Generated by `python -m tools.changelog` — do not edit by hand"). Already ran `python -m tools.changelog zh-commit 9fa5ac8 …` to register the Chinese summary + user-visible changes (`api.app` → `ExtensionContext`, `api.keymaps` → `KeymapSet`) into `tools/changelog/zh_overrides.json`; the unreleased section is refreshed uniformly by `generate` **at release time**, so currently lagging 55 commit(s) is expected, and `check` measured **exit 0**. **Note**: English entry bodies only take the commit subject; to reflect this API change you must instead use a commit of the form `refactor(api)!: …` (or `BREAKING CHANGE:` footer) |
+| `.trae/rules/architecture-boundaries.md` | ✅ Rewritten per the new layering (L0–L4 definitions, **R1–R11**, self-check list, anti-regression list); R9's id list was completed during the 2026-09-23 audit. This document still lists `split-app-protocol-plan.md` as a **preceding document** (not "redirect references to this directory"); the authoritative reference pointing to this directory is at the top of the document |
+| `app-layering-refactoring-plans/overview.md` | ✅ Updated to the overview (fact baseline + layering + naming + dependency rules + Plan index + gates + risks) |
+| `app-layering-refactoring-plans/plan_A` – `plan_C` | ✅ Added implementation records (original index only had "completed", no docs) |
 | `app-layering-refactoring-plans/plan_D` – `plan_F` | ✅ Migrated to this directory and updated status and measured results |
 
-
 ## F.4 Completion Check
-
 
 - [x] All four gate commands pass (see §F.6 measured results)
 
@@ -105,54 +92,44 @@ Additional regressions (high-risk points in this round of changes):
 
   **2026-09-28 verification: 89/89 scenarios, 932/932 checks**)
 
-- [x] Docs updated: extension docs (`api.app` / `api.keymaps`), manual, root `overview.md` / `README.zh.md` module map and intro; CHANGELOG goes through the generator (`zh-commit` registered Chinese, unpublished section refreshed at release)
+- [x] Documentation updated: extension docs (`api.app` / `api.keymaps`), manual, root `overview.md` / `README.zh.md` module map and intro; CHANGELOG goes through the generator (`zh-commit` registered Chinese, unreleased section refreshed at release time)
 
 - [x] `git status` no longer shows `yate/app_features/` (directory deleted, not just `__init__.py`)
 
-- [x] `yate/app.py` = 152 non-blank lines (≤ 170), `yate/editor.py` (1245 non-blank lines) remains the sole orchestration class
+- [x] `yate/app.py` = 152 non-blank lines (≤ 170), `yate/editor.py` (1245 non-blank lines) remains the only orchestration class
 
   ——**2026-09-28 verification correction**: measured `app.py` **285** non-blank lines (total 329), `editor.py` **1442** non-blank lines
 
-  (total 1601); "≤ 170" no longer holds, but both remain the thin shell and sole orchestration class respectively
+  (total 1601); "≤ 170" no longer holds, but both remain the thin shell and the only orchestration class respectively
 
 - [x] `pytest tests/ -q` all green (the 3 modules that blocked collection before migration are all fixed)
 
-
 ---
 
-
-## F.6 Final Measured Results (2026-09-23)
-
+## F.6 Closure Measurements (2026-09-23)
 
 | Gate | Command | Result |
 |---|---|---|
-| Tests | `python -m pytest tests -q` | ✅ exit 0 (collection-stage interruption eliminated; E1 137 / E2 26 / E3 175 passed) |
-| Types | `python -m pyright yate/ tests/ tools/` | ✅ 0 errors, 0 warnings, 0 informations |
+| Test | `python -m pytest tests -q` | ✅ exit 0 (collection-stage interruption eliminated; E1 137 / E2 26 / E3 175 passed) |
+| Type | `python -m pyright yate/ tests/ tools/` | ✅ 0 errors, 0 warnings, 0 informations |
 | Smoke | `python -m tools.smoke_test run --fail-only` | ✅ 62/62 scenarios, 651/651 checks (45.56s, exit 0) |
 | Launch | `python -m yate --version` / `--diag` | ✅ normal |
-| Changelog | `python -m tools.changelog check` | ✅ exit 0 (unpublished section refreshed at release by design) |
+| Changelog | `python -m tools.changelog check` | ✅ exit 0 (unreleased section refreshed at release time by design) |
 
-
-Execution: 5 parallel subtasks (team `plan-ef`) respectively responsible for `test_app_textual.py`, explorer/changelog/diagnostics,
-
-remaining unit tests, 8 smoke scenarios, and the F document; the main agent is responsible for the R7 guard, CHANGELOG decision, and full gate review.
-
+Execution: 5 parallel subtasks (team `plan-ef`) respectively responsible for `test_app_textual.py`, explorer/changelog/diagnostics, remaining unit tests, 8 smoke scenarios, F documentation; main agent responsible for R7 guard, CHANGELOG decisions, and full gate recheck.
 
 ---
 
+## F.5 Audit Incidental Fixes (2026-09-23, completed)
 
-## F.5 Incidental Fixes from Audit (2026-09-23, completed)
+> Source: cross-audit by subagents of `.trae/` docs and this directory's plans (overview §10). These are references directly related to this refactor
 
-
-> Source: cross-audit by subtasks of `.trae/` docs and this directory's plans (master outline §10). These are references directly related to this refactoring
-
-> and already stale, consolidated together with this Plan.
-
+> and already stale, converged together with this Plan.
 
 | File | Fix |
 |---|---|
-| `tests/test_architecture.py` top docstring | Reference to `.trae/documents/app_layering_plan.md` (nonexistent) changed to `app-layering-refactoring-plans/overview.md` §4; naming guard no longer misuses the R7 number; `test_collaborators_*` annotated R4 / R11 |
-| `.trae/rules/architecture-boundaries.md` | R9's id list completed with semantics and added container ids `#body` `#bottom-dock` `#bottom`; disambiguated `keymaps`' L0 / L1 attribution |
-| `.trae/rules/python-coding-style.md` | §1.3 / §3.2's "narrow Protocol (Host/Ops)" changed to "concrete object / leaf type"; example `from yate import tracing` → `from yate.logs import tracing`; `install()` example signature per current state; `yate/crash.py` / `yate/tracing.py` paths redirected to `yate/logs.py` |
-| `.trae/skills/textual-pilot-smoke/SKILL.md` | baseline path `tools/smoke_baselines/` → `tools/smoke_test/smoke_baselines/` (and note SVG lines need `--with-svg`); new case authoring changed to that file's actual pytest pattern |
-| `.trae/documents/split-app-protocol-plan.md` | Added a line to the top status block: "the R1–R6 in body §3.2 are **old numbering**, do not compare with master outline R1–R11" |
+| `tests/test_architecture.py` top docstring | Referenced `.trae/documents/app_layering_plan.md` (does not exist) changed to `app-layering-refactoring-plans/overview.md` §4; naming guard no longer misuses R7 number; `test_collaborators_*` annotated R4 / R11 |
+| `.trae/rules/architecture-boundaries.md` | R9's id list supplemented with semantics and container ids `#body` `#bottom-dock` `#bottom`; `keymaps`'s L0 / L1 ownership disambiguated |
+| `.trae/rules/python-coding-style.md` | §1.3 / §3.2 "narrow Protocol (Host/Ops)" changed to "concrete object / leaf type"; example `from yate import tracing` → `from yate.logs import tracing`; `install()` example signature per current state; `yate/crash.py` / `yate/tracing.py` paths redirected to `yate/logs.py` |
+| `.trae/skills/textual-pilot-smoke/SKILL.md` | baseline path `tools/smoke_baselines/` → `tools/smoke_test/smoke_baselines/` (and note SVG lines require `--with-svg`); new case writing changed to the file's actual pytest pattern |
+| `.trae/documents/split-app-protocol-plan.md` | Top status block adds a note: "body §3.2's R1–R6 are **old numbering**, do not compare against overview R1–R11" |

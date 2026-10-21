@@ -1,58 +1,50 @@
-# Unified Crash & Tracing Log Plan — Implemented Design
+# Unified Crash and Tracing Logs Plan — Implemented Design
 
+> **Implementation status**: ↩️ Superseded — full audit on 2026-10-05: functionality implemented, concentrated in the single module `yate/logs.py`.
 
+> ℹ️ This plan has been **superseded** and is retained only as historical record; defer to the current source indicated above.
 
-> **Implementation status**: ↩️ Superseded — verification on 2026-10-05 confirmed the feature is implemented and lives entirely in the single module `yate/logs.py`.
+> Callers import the two singletons directly. The two thin shells (`yate/crash.py` / `yate/tracing.py`) that appeared mid-way
 
-> ℹ️ This plan has been **superseded** and is kept only as historical record; refer to the current source indicated above.
-
-> Callers import the two singletons directly. Two thin wrappers that existed mid-way (`yate/crash.py` / `yate/tracing.py`)
-
-> were **deleted** in the final version; see "Differences from the first draft" at the end.
+> have been **removed** in the final version; history in "Differences from the initial draft" at the end.
 
 >
 
 > Sister documents: `crash-diagnostic-plan.md` (crash diagnostics `crash-*.err`),
 
-> `logs-impl-plan.md` (runtime log `YATE_TRACE`).
+> `logs-impl-plan.md` (runtime logs `YATE_TRACE`).
 
 >
 
-> **Review on 2026-09-22 confirmed**: this plan is still consistent with the code — `yate/logs.py` is the only implementation,
+> **2026-09-22 review confirmation**: this plan still matches the code — `yate/logs.py` is the sole implementation,
 
-> exposing the `crash` / `tracing` singletons; `yate/crash.py` and `yate/tracing.py` do not exist;
+> exposing `crash` / `tracing` singletons; `yate/crash.py`, `yate/tracing.py` do not exist;
 
 > `yate/logs.py` remains a leaf (depends only on the standard library + `yate.__version__`);
 
-> `tests/test_crash.py` / `tests/test_tracing.py` connect to singletons directly, and the patch target in `tests/test_cli.py`
+> `tests/test_crash.py` / `tests/test_tracing.py` connect to the singletons directly, `tests/test_cli.py`
 
-> is `yate.logs.crash.*`.
+> patches `yate.logs.crash.*`.
 
 >
 
-> **Review on 2026-09-28**: the above points **still hold**. One addition to the current state — both services' on-disk file names
+> **2026-09-28 review**: all the above points **still hold**. One addition to the current state — both services'
 
-> now carry a **pid suffix**: `crash-YYYYMMDD-HHMMSS-<pid>.err` (`logs.py:424,432-435`) and
+> on-disk file names now carry a **pid suffix**: `crash-YYYYMMDD-HHMMSS-<pid>.err` (`logs.py:424,432-435`) and
 
-> `yate-YYYYMMDD-HHMMSS-<pid>.log` (`logs.py:561-564`); a second-resolution timestamp cannot distinguish two processes
+> `yate-YYYYMMDD-HHMMSS-<pid>.log` (`logs.py:561-564`); second-level timestamps cannot distinguish two processes
 
-> started in the same second; the `crash-*.err` / `yate-*.log` glob wording in the header examples above is unaffected.
+> started in the same second; the `crash-*.err` / `yate-*.log` glob notation in the header examples is unaffected.
 
 > Current line numbers and test file lengths are in §Final File Layout and §Verification Results.
 
-
-
 ## Goal
 
+Merge the former `yate/crash.py` and `yate/tracing.py` into a single log module
 
+**`yate/logs.py`**, exposing `crash` and `tracing` — two **singleton objects that do not reference each other** —
 
-Merge the former `yate/crash.py` and `yate/tracing.py` into a single logging module
-
-**`yate/logs.py`**, exposing the `crash` and `tracing` **mutually non-referencing singleton objects**,
-
-callers simply do:
-
-
+callers do directly:
 
 ```python
 
@@ -68,17 +60,11 @@ log = tracing.get_logger(__name__)
 
 ```
 
-
-
-The two services share nothing except a few module-level helper functions: no circular imports, no mutual references between the two classes,
+Apart from a few module-level helper functions, the two services share nothing: no circular import, no mutual references between the two classes,
 
 no `TYPE_CHECKING` guard, no `YateConfig` reference.
 
-
-
-## How to call (the only rule)
-
-
+## Calling convention (the one and only rule)
 
 | What you need | How to get it |
 |----------|--------|
@@ -86,13 +72,9 @@ no `TYPE_CHECKING` guard, no `YateConfig` reference.
 | **Module-level constants** | `from yate.logs import LEVEL_NAMES, DEFAULT_LEVEL` (likewise `LOGGER_NAME`, `TRUE_VALUES`, `LOG_PREFIX`, etc.) |
 | **Module-level pure functions** | `from yate.logs import resolve_level, env_trace, env_level, logs_dir, crash_data_dir` |
 
+The only syntax change to adapt to after removing the thin shells: **constants and pure functions are not members of the singletons**,
 
-
-The only syntax change to adapt to after removing the thin wrappers: **constants and pure functions are not members of the singletons**,
-
-so `tracing.LEVEL_NAMES` / `crash.crash_data_dir()` no longer work — import them by name instead:
-
-
+so `tracing.LEVEL_NAMES` / `crash.crash_data_dir()` no longer work; import them by name instead:
 
 ```python
 
@@ -106,52 +88,40 @@ if config.yate_trace_level not in LEVEL_NAMES: ...
 
 ```
 
-
-
 Object methods (`install` / `uninstall` / `configure` / `get_logger` / `build_err_path` /
 
-`cleanup_on_exit` / `current_crash_file` / `file_handlers` …) are exactly as before,
+`cleanup_on_exit` / `current_crash_file` / `file_handlers` …) are exactly the same as before,
 
 callable directly after `from yate.logs import crash, tracing`.
 
-
-
 ## Hard constraints — all satisfied
-
-
 
 | # | Constraint | How the implementation satisfies it |
 |---|------|--------------|
-| 1 | Unified logging — crash & tracing | Both live in `yate/logs.py`, with no intermediate module |
-| 2 | Add a logging module exposing `crash` / `tracing` objects | At the end of `yate/logs.py`: `crash = CrashService()` / `tracing = TracingService()`; one object has one address |
-| 3 | Crash & tracing behavior unchanged | `install()`, `uninstall()`, `get_logger()`, excepthook chain, `faulthandler` enable, atexit cleanup, lazy file creation, **and both header formats** are all preserved 1:1 (byte-for-byte comparison, see §Verification Results) |
-| 4 | No circular dependencies | `yate/logs.py` depends only on the standard library + `yate.__version__` (leaf module), located in the top-level package directory; see §Why the module must stay a leaf |
-| 5 | Crash & tracing are independent | The old `tracing.get_logger("crash").error(...)` call in excepthook **was deleted**; the two classes do not mention each other except in docstrings |
+| 1 | Unified logging — crash and tracing | Both live in `yate/logs.py`, no intermediate module |
+| 2 | Add a log module exposing `crash` / `tracing` objects | End of `yate/logs.py`: `crash = CrashService()` / `tracing = TracingService()`; one object has a single address |
+| 3 | Crash and tracing functionality unchanged | `install()`, `uninstall()`, `get_logger()`, excepthook chain, `faulthandler` enable, atexit cleanup, lazy file creation, **and both header formats** are preserved 1:1 (byte-for-byte comparison, see §Verification Results) |
+| 4 | No circular dependency | `yate/logs.py` depends only on the standard library + `yate.__version__` (leaf module), located at the top-level package directory; see §Why the module must stay a leaf |
+| 5 | Crash and tracing independent | The old `tracing.get_logger("crash").error(...)` call inside the excepthook **has been removed**; the two classes do not mention each other except in docstrings |
 | 6 | Common logic as functions | `warn`, `build_session_header`, `resolve_level`, `env_trace`, `env_level`, `logs_dir`, `crash_data_dir` are all module-level functions; no ABC, no base class, no `@staticmethod` |
-| 7 | Fully remove `YateConfig` — pass two scalars | `install(yate_trace: Optional[bool], yate_trace_level: Optional[str])`; the level string is parsed to an int inside `install()`. `cli.py` passes `config.yate_trace` / `config.yate_trace_level` directly |
-| 8 | `tracing` provides a `configure()` with the same signature as `install()` | `configure(yate_trace=None, yate_trace_level=None) -> None` — a one-line alias, used for reconfiguration at the rc stage |
-| 9 | *(derived)* Call sites recognize only one source | All changed to `from yate.logs import ...`; there is no longer a "wrapper / implementation module" dual-path |
-| 10 | *(derived)* Both headers remain byte-for-byte identical | `build_session_header(*, title, extra_lines, footer_lines)` reproduces both historical layouts exactly |
-
-
+| 7 | Remove `YateConfig` entirely — pass two scalars | `install(yate_trace: Optional[bool], yate_trace_level: Optional[str])`; the level string is parsed to int inside `install()`. `cli.py` passes `config.yate_trace` / `config.yate_trace_level` directly |
+| 8 | `tracing` provides `configure()` with the same signature as `install()` | `configure(yate_trace=None, yate_trace_level=None) -> None` — a one-line alias, for re-configuration during the rc phase |
+| 9 | *(derived)* Call sites recognize only one source | All changed to `from yate.logs import ...`; no longer two paths ("shell / implementation module") |
+| 10 | *(derived)* Both headers stay byte-for-byte identical | `build_session_header(*, title, extra_lines, footer_lines)` precisely reproduces both historical layouts |
 
 ## Why the module must stay a leaf
 
+The initial draft put the implementation in `yate/services/log_services.py` and had the thin shell import it. This formed an import cycle,
 
-
-The first draft placed the implementation in `yate/services/log_services.py` and had the thin wrappers import it. This formed an import cycle,
-
-because **importing any submodule initializes its parent package first**:
-
-
+because **importing any submodule first initializes its parent package**:
 
 ```
 
-import yate.tracing                                  # thin wrapper starts executing
+import yate.tracing                                  # thin shell begins executing
 
 └─ from yate.services.log_services import …
 
-   └─ initialize parent package yate.services first
+   └─ first initialize parent package yate.services
 
       └─ yate/services/__init__.py: from yate.services.extensions import …
 
@@ -159,17 +129,13 @@ import yate.tracing                                  # thin wrapper starts execu
 
             └─ yate/editor_lsp/__init__.py: from yate.editor_lsp.manager import …
 
-               └─ manager.py: from yate import tracing   ← thin wrapper still executing
+               └─ manager.py: from yate import tracing   ← the thin shell is still executing
 
                   log = tracing.get_logger(__name__)     ← AttributeError
 
 ```
 
-
-
-Actual error observed (real during refactoring, and deliberately reproduced):
-
-
+Actual error (genuinely occurred during the refactor, and was deliberately reproduced):
 
 ```
 
@@ -179,21 +145,15 @@ has no attribute 'get_logger' (most likely due to a circular import)
 
 ```
 
+There were two final solutions, both applied:
 
+1. **Module at top level and kept a leaf**: `yate/logs.py` depends only on the standard library + `yate.__version__`.
 
-Two final solutions, both applied during implementation:
+   Thus it can be imported by any module at any time, including from within a package that is still initializing.
 
+2. **No intermediate layer at all**: the thin shell (the module that was "half-imported") was deleted,
 
-
-1. **Put the module at the top level and keep it a leaf**: `yate/logs.py` depends only on the standard library + `yate.__version__`.
-
-   Thus it can be imported by any module at any time, including from inside a package that is still initializing.
-
-2. **Drop the middle layer entirely**: the thin wrappers (which were the "half-imported" modules) were deleted,
-
-   callers reference the singletons directly, and the cycle disappears structurally.
-
-
+   callers reference the singleton directly, and the cycle disappears structurally.
 
 The following modules each passed verification as the **first import** in a fresh interpreter:
 
@@ -201,17 +161,13 @@ The following modules each passed verification as the **first import** in a fres
 
 `yate.diagnostics` — all clean.
 
-
-
 ## Final file layout
-
-
 
 ```
 
 yate/
 
-├── logs.py                  ← added (verified 2026-09-28: now 536 lines) implementation: constants, pure functions,
+├── logs.py                  ← added (2026-09-28 check: now 536 lines) implementation: constants, pure functions,
 
 │                                    _SessionFileHandler, CrashService,
 
@@ -231,7 +187,7 @@ yate/
 
 └── services/
 
-    ├── __init__.py          ← unchanged
+    ├── __init__.py          ← no change
 
     └── extensions.py        ← from yate.logs import tracing
 
@@ -239,19 +195,15 @@ yate/
 
 tests/
 
-├── test_crash.py            ← changed (verified 2026-09-28: 209 lines) singleton-direct; patches hit yate.logs module globals
+├── test_crash.py            ← changed (2026-09-28 check: 209 lines) singleton direct connect; patch the module globals of yate.logs
 
-├── test_tracing.py          ← changed (verified 2026-09-28: 225 lines) singleton-direct; constants/functions imported by name
+├── test_tracing.py          ← changed (2026-09-28 check: 225 lines) singleton direct connect; constants/functions imported by name
 
-└── test_cli.py              ← changed (verified 2026-09-28: 368 lines) patch targets changed to "yate.logs.crash.install" etc.
+└── test_cli.py              ← changed (2026-09-28 check: 368 lines) patch targets changed to "yate.logs.crash.install" etc.
 
 ```
 
-
-
 ## Dependency graph (final)
-
-
 
 ```
 
@@ -271,7 +223,7 @@ services/extensions.py ─────┘
 
 yate/logs.py:
 
-  ├── module-level — constants + pure functions (shared by both classes)
+  ├── module level — constants + pure functions (shared by both classes)
 
   │     LOGGER_NAME, LEVEL_NAMES, DEFAULT_LEVEL, TRUE_VALUES, FALSE_VALUES
 
@@ -297,11 +249,7 @@ yate/logs.py:
 
 ```
 
-
-
 ## Module-level constants and pure functions
-
-
 
 ```python
 
@@ -349,7 +297,7 @@ def build_session_header(
 
 ) -> str:
 
-    """Process-metadata header shared by crash reports and tracing logs.
+    """Process metadata header shared by crash reports and trace logs.
 
 
 
@@ -361,7 +309,7 @@ def build_session_header(
 
         time: ...
 
-        [extra_lines]        # tracing log puts pid here (run identifier, next to time)
+        [extra_lines]        # trace log puts pid here (run identifier, next to time)
 
         cwd: ...
 
@@ -369,7 +317,7 @@ def build_session_header(
 
         python: ... on ...
 
-        [footer_lines]       # tracing log puts trace level here (session settings)
+        [footer_lines]       # trace log puts trace level here (session settings)
 
         ------------------------------------------------------------
 
@@ -389,85 +337,65 @@ def logs_dir() -> Path: ...                            # ~/.yate/data/logs/ (aut
 
 def crash_data_dir() -> Path: ...                      # ~/.yate/data/ (auto-created)
 
-def _trace_header(level: int) -> str: ...              # assemble header for the file handler
+def _trace_header(level: int) -> str: ...              # assemble header, for the file handler
 
 ```
 
-
-
 External consumers (corresponding to "whether there is a call site"):
 
-
-
-| Name | Out-of-module call site |
+| Name | Call site outside the module |
 |------|--------------|
-| `LEVEL_NAMES` / `DEFAULT_LEVEL` | `yate/config.py` (yaterc level validation, field default values) |
+| `LEVEL_NAMES` / `DEFAULT_LEVEL` | `yate/config.py` (yaterc level validation, field defaults) |
 | `crash_data_dir` | `yate/diagnostics.py`, `tests/test_crash.py` (also a patch target) |
 | `logs_dir` | `tests/test_tracing.py` (patch target) |
 | `resolve_level` / `env_trace` / `env_level` | `tests/test_tracing.py` |
 | Other constants / `warn` / `build_session_header` / `_trace_header` | Module-internal use only (kept public because they are this module's vocabulary and shared constructors) |
 
-
-
 ### Why the signature is `title` + `extra_lines` + `footer_lines`
 
+The initial draft proposed `build_session_header(service_name=..., extra_lines=...)` with a fixed body order.
 
+That shape **cannot** reproduce the trace log's header: it has a decorative title
 
-The first draft proposed `build_session_header(service_name=..., extra_lines=...)` with a fixed body order.
+(`=== yate <version> trace session ===`), and `pid` comes **after the timestamp**,
 
-That shape **cannot** reproduce the tracing log header: it has a decorative title
+`trace level` comes **after the environment info** — all three are asserted by `tests/test_tracing.py`
 
-(`=== yate <version> trace session ===`), with `pid` **after the timestamp**
+(`"trace session ==="`, `"trace level: DEBUG"`, `"pid:"`). Passing the title as `title`,
 
-and `trace level` **after the environment info** — all three are asserted by `tests/test_tracing.py`
+and giving the two groups of extra lines explicit positions, preserves both the single shared constructor and the historical bytes:
 
-(`"trace session ==="`, `"trace level: DEBUG"`, `"pid:"`). Passing the title as `title`
+- crash → `build_session_header(title=f"yate {__version__} crash report")`
 
-and giving the two extra-line groups explicit positions preserves both the single shared constructor and the historical bytes:
-
-
-
-* Crash → `build_session_header(title=f"yate {__version__} crash report")`
-
-* Tracing → `build_session_header(title=f"=== yate {__version__} trace session ===",`
+- trace → `build_session_header(title=f"=== yate {__version__} trace session ===",`
 
   `extra_lines={"pid": str(os.getpid())},`
 
   `footer_lines={"trace level": logging.getLevelName(level)})`
 
-
-
 ## _SessionFileHandler (module-private)
 
+Migrated verbatim from the old `yate/tracing.py`, only changing the header call to go through `_trace_header()`.
 
+The underscore-prefixed name: it is an internal part of `TracingService.install()` (only two references in the whole library:
 
-Migrated **as-is** from the old `yate/tracing.py`, only changing the header call to go through `_trace_header()`.
+definition + instantiation), so replacing it requires no external notification.
 
-Underscore-prefixed: it is an internal part of `TracingService.install()` (only two references in the whole library:
-
-definition + instantiation), so swapping it requires no external notification.
-
-
-
-* `delay=True` — the file is created only on the **first record actually written**, so
+- `delay=True` — the file is created only on the **first actually-written record**, so
 
   `YATE_TRACE=1 yate --version` leaves no empty shell file in `~/.yate/data/logs`;
 
-* The header is written directly to the stream on first emit (not via a logger), and appears regardless of the configured level;
+- the header is written directly to the stream on first emit (not via the logger), so it appears regardless of the configured level;
 
-* `OSError` → `handleError()` (logging must never crash the editor);
+- `OSError` → `handleError()` (logging must never crash the editor);
 
-* `close()` resets `self._stream`, so subsequent records reopen the file instead of writing to a closed handle;
+- `close()` resets `self._stream`, so subsequent records reopen the file rather than writing into a closed handle;
 
-* Lazy open is tracked with our own `_stream`, not by checking `self.stream is None` (the stdlib
+- lazy opening tracks via our own `_stream`, not by checking `self.stream is None` (stdlib's
 
-  `stream` attribute does not even exist before the first emit, and stubs across versions disagree on whether it is nullable).
-
-
+  `stream` attribute doesn't even exist before the first emit, and stubs across versions disagree on whether it is nullable).
 
 ## CrashService — self-contained, zero dependencies
-
-
 
 ```python
 
@@ -535,36 +463,26 @@ class CrashService:
 
 ```
 
-
-
 Changes relative to the original `yate/crash.py`:
-
-
 
 | Item | Disposition |
 |----|------|
-| `tracing.get_logger("crash").error(...)` in excepthook | **Deleted** (hard constraint #5). excepthook still writes the traceback to `.err` and chains back to the original hook |
-| Module-level `_err_file` / `_err_path` / `_crashed` / `_original_excepthook` | Became singleton instance attributes, exposed as **read-only** public state via `@property` |
-| `_err_file_path()` / `_cleanup_on_exit()` / `_excepthook()` | Became instance methods `build_err_path()` / `cleanup_on_exit()` / `_excepthook()` |
+| `tracing.get_logger("crash").error(...)` inside the excepthook | **Removed** (hard constraint #5). The excepthook still writes the traceback into `.err` and chains back to the original hook |
+| Module-level `_err_file` / `_err_path` / `_crashed` / `_original_excepthook` | Become instance attributes of the singleton, exposed as **read-only** public state via `@property` |
+| `_err_file_path()` / `_cleanup_on_exit()` / `_excepthook()` | Become instance methods `build_err_path()` / `cleanup_on_exit()` / `_excepthook()` |
 | `_write_header(handle)` | Changed to write `build_session_header(title=…crash report)`, byte-identical |
 | `crash_data_dir()` | Kept as a **module-level** function (hard constraint #6), imported by name |
-| `install()` return type | Kept as `None` (hard constraint #3) |
+| `install()` return type | Kept `None` (hard constraint #3) |
 
+Behaviors preserved bit-for-bit: eager open + write header + flush,
 
+`faulthandler.enable(file=handle, all_threads=True)`, fallback to
 
-Behavior preserved bit-for-bit: eager open + write header + flush,
+stderr on `OSError`/`ValueError`, wrapping `sys.excepthook` and chaining back to the original hook, registering `atexit`, `_crashed` determining whether the file is kept,
 
-`faulthandler.enable(file=handle, all_threads=True)`, fallback to stderr on `OSError`/`ValueError`,
+`install()`/`uninstall()` idempotent, deleting header-only reports on a healthy exit.
 
-wrap `sys.excepthook` and chain back to the original hook, register `atexit`, `_crashed` decides whether to keep the file,
-
-`install()`/`uninstall()` idempotent, and delete the header-only report on a clean exit.
-
-
-
-## TracingService — lazy init, off by default, zero dependencies
-
-
+## TracingService — lazy initialization, off by default, zero dependencies
 
 ```python
 
@@ -608,246 +526,204 @@ class TracingService:
 
 ```
 
-
-
-Level resolution is inlined inside `install()` (the old `_requested_level()` was deleted):
-
-
+`install()` inlines the level resolution (the old `_requested_level()` was removed):
 
 ```
 
-YATE_TRACE_LEVEL  →  yate_trace_level parameter  →  DEFAULT_LEVEL
+YATE_TRACE_LEVEL  →  yate_trace_level argument  →  DEFAULT_LEVEL
 
 level = resolve_level(name)
 
 level = resolved if resolved is not None else logging.DEBUG   # explicit None check, not `or`,
 
-                                                              # so that NOTSET(0) is preserved
+                                                              # so NOTSET(0) is preserved
 
 ```
 
-
-
-Two-phase install in `cli.py`: phase one `tracing.install()` (env vars only), phase two
+The two-phase install in `cli.py`: phase one `tracing.install()` (environment variables only), phase two
 
 `tracing.configure(yate_trace=config.yate_trace, yate_trace_level=config.yate_trace_level)`.
 
-The second call keeps the file opened by the first and only adjusts the level, so the two phases do not produce two files or two headers.
+The second call keeps the file opened by the first and only adjusts the level, so the two phases produce neither two files nor two headers.
 
+Behaviors preserved: attach `NullHandler` at construction, `propagate = False`, lazy file creation, write header on the first record,
 
+two-phase idempotent, environment variables take precedence over yaterc, `DEFAULT_LEVEL = "DEBUG"` when no level, directory creation
 
-Preserved behavior: attach `NullHandler` at construction, `propagate = False`, lazy file creation, write header on first record,
-
-two-phase idempotent, env vars take precedence over yaterc, `DEFAULT_LEVEL = "DEBUG"` when no level, directory creation
-
-`OSError` → a stderr warning + return `False` (editor starts as usual).
-
-
+`OSError` → one stderr warning + return `False` (editor starts normally anyway).
 
 ## Private → public rename map
 
-
-
 | Former private | Now public | Consumer |
 |--------|--------|--------|
-| `crash._err_file` | `crash.err_file` (read-only property) | read by tests; reset via the underlying attribute (see §Test changes) |
-| `crash._err_path` | `crash.err_path` (read-only property) | no call site yet (read via `current_crash_file()`) |
-| `crash._crashed` | `crash.had_crash` (read-only property) | no call site yet (what matters is keeping the report on crash) |
-| `crash._original_excepthook` | `crash.original_excepthook` (read-only property) | read by tests; inject a fake hook via the underlying attribute |
+| `crash._err_file` | `crash.err_file` (read-only property) | tests read; reset via the underlying attribute (see §Test changes) |
+| `crash._err_path` | `crash.err_path` (read-only property) | No call site yet (reads go through `current_crash_file()`) |
+| `crash._crashed` | `crash.had_crash` (read-only property) | No call site yet (what actually matters is keeping the report on crash) |
+| `crash._original_excepthook` | `crash.original_excepthook` (read-only property) | tests read; inject a fake hook via the underlying attribute |
 | `crash._cleanup_on_exit()` | `crash.cleanup_on_exit()` | `tests/test_crash.py` |
 | `crash._err_file_path()` | `crash.build_err_path()` | `tests/test_crash.py` |
 | `tracing._logger` | `tracing.root_logger` (read-only property) | `tests/test_tracing.py` |
 | `tracing._file_handlers()` | `tracing.file_handlers()` | `tests/test_tracing.py` |
-| `tracing._SessionFileHandler` | `_SessionFileHandler` (still module-private) | no external use; internal part of `TracingService.install()` |
-| `tracing._requested_level()` | **Deleted** — logic inlined into `install()` | corresponding test deleted (patch `resolve_level` cannot reach `install()` either, since it is a module global) |
-
-
+| `tracing._SessionFileHandler` | `_SessionFileHandler` (still module-private) | No external use; internal part of `TracingService.install()` |
+| `tracing._requested_level()` | **Removed** — logic inlined into `install()` | corresponding test deleted (patching `resolve_level` also can't reach `install()` because it is a module global) |
 
 ## Call-site changes
 
-
-
 | File | Change |
 |------|------|
-| `yate/cli.py` | `from yate.logs import crash, tracing` (two sites: top of `main()` and the `--include-data` branch); phase two `tracing.install(config)` → `tracing.configure(yate_trace=config.yate_trace, yate_trace_level=config.yate_trace_level)` |
+| `yate/cli.py` | `from yate.logs import crash, tracing` (two places: top of `main()` and the `--include-data` branch); phase two `tracing.install(config)` → `tracing.configure(yate_trace=config.yate_trace, yate_trace_level=config.yate_trace_level)` |
 | `yate/config.py` | `from yate.logs import DEFAULT_LEVEL, LEVEL_NAMES`; `_VALID_TRACE_LEVELS = LEVEL_NAMES`, `yate_trace_level: str = DEFAULT_LEVEL` |
 | `yate/app.py`, `yate/editor_lsp/manager.py`, `yate/services/extensions.py` | `from yate.logs import tracing` (`tracing.get_logger(__name__)` unchanged) |
 | `yate/diagnostics.py` | `from yate.logs import crash, crash_data_dir`; `crash.crash_data_dir()` → `crash_data_dir()`, `crash.current_crash_file()` unchanged |
-| `yate/services/__init__.py` | **Unchanged** (no longer re-exports singletons from the services package) |
-| `tests/test_cli.py` | patch targets: `"yate.crash.install"` / `"yate.crash.uninstall"` → `"yate.logs.crash.install"` / `"yate.logs.crash.uninstall"` (8 sites) |
-
-
+| `yate/services/__init__.py` | **No change** (no longer re-exports singletons from the services package) |
+| `tests/test_cli.py` | patch targets: `"yate.crash.install"` / `"yate.crash.uninstall"` → `"yate.logs.crash.install"` / `"yate.logs.crash.uninstall"` (8 places) |
 
 ## Test changes
 
-
-
 `tests/test_crash.py`:
 
-
-
-* **Singleton-direct**: `from yate.logs import crash`; `crash.install()` /
+- **Singleton direct connect**: `from yate.logs import crash`; `crash.install()` /
 
   `crash.uninstall()` / `crash.current_crash_file()` / `crash.build_err_path(...)` /
 
   `crash.cleanup_on_exit()` are all object methods (same path as production);
 
-* Module-level function `crash_data_dir()` used by name / via module (`logs.crash_data_dir()`),
+- module-level function `crash_data_dir()` used by name/via module (`logs.crash_data_dir()`),
 
-  since it is also a monkeypatch target;
+  because it is also a monkeypatch target;
 
-* `_reset_crash_state()` resets the **underlying attributes** (`crash._err_file` / `_err_path` /
+- `_reset_crash_state()` resets the **underlying attributes** (`crash._err_file` / `_err_path` /
 
-  `_crashed`) — state is a read-only property with no setter; the file keeps
+  `_crashed`) — state is a read-only property, no setter; the file header keeps
 
-  `# pyright: reportPrivateUsage=false` at the top, consistent with the fixture restoring
+  `# pyright: reportPrivateUsage=false`, consistent with the fixture restoring
 
-  `crash._original_excepthook` and `sys.excepthook`;
+  `crash._original_excepthook`, `sys.excepthook`;
 
-* Degraded-environment cases patch **`yate.logs.crash_data_dir`** (`install()` resolves it from
+- degraded-environment cases patch **`yate.logs.crash_data_dir`** (`install()` resolves it from `yate.logs`'s
 
-  `yate.logs`'s own module globals, so patching the service object has no effect).
-
-
+  own module globals, patching the service object has no effect).
 
 `tests/test_tracing.py`:
 
-
-
-* **Singleton-direct**: `from yate.logs import tracing`, plus by-name imports of
+- **Singleton direct connect**: `from yate.logs import tracing`, plus by-name imports
 
   `env_level, env_trace, resolve_level` (they are module functions, not object members);
 
-* Removed `from yate.config import YateConfig`; all calls changed to
+- removed `from yate.config import YateConfig`; all calls changed to
 
   `install(yate_trace=..., yate_trace_level="ERROR"|"WARNING"|"DEBUG")` — level names
 
-  stay as strings, no more `logging.ERROR` ints in the test points;
+  stay strings, no `logging.ERROR` int appears in the test points;
 
-* Deleted `_zero_level` and `test_requested_level_keeps_a_falsy_resolution`;
+- removed `_zero_level` and `test_requested_level_keeps_a_falsy_resolution`;
 
-* `tracing.root_logger` / `tracing.file_handlers()` read the singleton directly (no need to go via `logs.tracing`);
+- `tracing.root_logger` / `tracing.file_handlers()` read the singleton directly (no need to go through `logs.tracing`);
 
-* **Added** `test_configure_is_a_thin_alias_of_install` (otherwise the phase-two path has no unit test coverage);
+- **Added** `test_configure_is_a_thin_alias_of_install` (otherwise the phase-two path has no unit-test coverage);
 
-* The unwritable-log-dir case patches **`yate.logs.logs_dir`**.
-
-
+- unwritable log-directory cases patch **`yate.logs.logs_dir`**.
 
 ## Verification results (measured)
 
-
-
-| # | Check | Command / method | Result |
+| # | Verification item | Command / method | Result |
 |---|--------|-------------|------|
-| 1 | No `TYPE_CHECKING` / `YateConfig` / `from yate.config` (`logs.py` and `cli.py`) | `grep` | 0 hits |
-| 2 | No mutual references between the two classes | grep `tracing.` / `crash.` in `yate/logs.py` | only usage examples in docstrings |
-| 3 | Strict type check | `pyright` (1.1.414, `typeCheckingMode = "strict"`, incl. `yate`, `tools`, `tests`) | **0 errors, 0 warnings** |
-| 4 | Full test suite | `python -m pytest tests/` | **612 passed in 137.77s** (verified 2026-09-28: `--collect-only` now reports **1354 collected**, exit 0 all green; 612 was the value at the time) |
-| 5 | Header bytes | Compared `build_session_header(...)` / `_trace_header(...)` against the historical format strings | Both are **byte-for-byte identical** |
+| 1 | No `TYPE_CHECKING` / `YateConfig` / `from yate.config` (in `logs.py` and `cli.py`) | `grep` | 0 hits |
+| 2 | No mutual references between the two classes | grep `tracing.` / `crash.` in `yate/logs.py` | Only usage examples inside docstrings |
+| 3 | Strict type checking | `pyright` (1.1.414, `typeCheckingMode = "strict"`, incl. `yate`, `tools`, `tests`) | **0 errors, 0 warnings** |
+| 4 | Full test suite | `python -m pytest tests/` | **612 passed in 137.77s** (2026-09-28 check: `--collect-only` now **1354 collected**, exit 0 all green; 612 was the value then) |
+| 5 | Header bytes | Compared `build_session_header(...)` / `_trace_header(...)` against historical format strings | Both **byte-for-byte identical** |
 | 6 | Import order | Each of `import yate.logs` / `yate.config` / `yate.cli` / `yate.app` / `yate.services.extensions` / `yate.diagnostics` as the first import | All clean, no cycle |
-| 7 | `YATE_TRACE=1 yate --version` | sandboxed HOME | Exits immediately, **no log file created** (lazy creation), no leftover `.err` either |
-| 8 | `YATE_TRACE=1 yate --diag` | sandboxed HOME | Creates a `.log` with the exact header + `trace level: DEBUG`; verifies phase-two `configure` |
-| 9 | Uncaught exception | `crash.install(); tracing.install(yate_trace=True); raise RuntimeError` | `.err` retained (header + `=== uncaught Python exception ===`); `uncaught` in tracing log **0 lines** (mirror removed) |
-| 10 | `yate --cleanup-defaults --include-data` | sandboxed HOME | `data/` fully removed, nothing left |
-| 11 | Old-path residue | `grep -r "yate.crash\|yate.tracing\|crash.py\|tracing.py"` (code / docs) | 0 hits (`yate/crash.py`, `yate/tracing.py` deleted) |
-
-
+| 7 | `YATE_TRACE=1 yate --version` | sandbox HOME | Exits immediately, **no log file generated** (lazy creation), no leftover `.err` |
+| 8 | `YATE_TRACE=1 yate --diag` | sandbox HOME | Generates `.log` with exact header + `trace level: DEBUG`; verifies phase-two `configure` |
+| 9 | Uncaught exception | `crash.install(); tracing.install(yate_trace=True); raise RuntimeError` | `.err` kept (header + `=== uncaught Python exception ===`); `uncaught` **0 lines** in trace log (mirror removed) |
+| 10 | `yate --cleanup-defaults --include-data` | sandbox HOME | `data/` fully removed, no residue |
+| 11 | Old-path residue | `grep -r "yate.crash\|yate.tracing\|crash.py\|tracing.py"` (code/docs) | 0 hits (`yate/crash.py`, `yate/tracing.py` deleted) |
 
 ## Future development pitfalls
 
-
-
 | Pitfall | Why it bites | Correct approach |
 |------|------------|----------|
-| Add an in-project dependency to `yate/logs.py` (`config`, `services`…) | It is a leaf module, so any module can import it at any time; once it depends back on upper layers, circular imports reappear at startup | Keep it depending only on the standard library + `yate.__version__` |
-| Try to access module-level names via a singleton (`tracing.LEVEL_NAMES`, `crash.crash_data_dir()`) | Constants and pure functions are not on the class, `AttributeError` | Import by name: `from yate.logs import LEVEL_NAMES, crash_data_dir` |
-| Monkeypatch a module function on the service object (`monkeypatch.setattr(crash, "crash_data_dir", …)`) | Module functions are not object members; and `install()` resolves them from `yate.logs`'s **module globals** | Patch with the `logs` module object (or the string `"yate.logs.crash_data_dir"`) |
-| Patch the wrong location when testing `cli.py` | `cli.py` does `from yate.logs import crash` inside `main()`, then calls **object methods**; only `yate.logs.crash.install` takes effect | `patch("yate.logs.crash.install")` / `patch("yate.logs.crash.uninstall")` |
-| Directly set read-only state (`crash.err_file = None`) | property has no setter | In tests, set the underlying attribute (with `reportPrivateUsage` exemption), or use a public method like `cleanup_on_exit()` |
-| Forget `_SessionFileHandler` is private | Underscore-prefixed, an implementation detail; no external contract | Design separately (subclass or parameterize) when another format is needed; do not treat it as public API |
-| Hand-write fields in the `.err` / `.log` header | Both headers are produced by `build_session_header()`; hand-writing lets the format drift | Pass via `title` / `extra_lines` / `footer_lines` |
+| Adding an in-project dependency (`config`, `services`…) to `yate/logs.py` | It is a leaf module, so any module can import it at any time; once it depends back on upper layers, circular imports reappear at startup | Keep dependency on standard library + `yate.__version__` only |
+| Trying to reach module-level names via the singleton (`tracing.LEVEL_NAMES`, `crash.crash_data_dir()`) | Constants and pure functions are not on the class, `AttributeError` | Import by name: `from yate.logs import LEVEL_NAMES, crash_data_dir` |
+| Monkeypatching module functions on the service object (`monkeypatch.setattr(crash, "crash_data_dir", …)`) | Module functions are not object members; and `install()` resolves them from `yate.logs`'s **module globals** | Patch with the `logs` module object (or the string `"yate.logs.crash_data_dir"`) |
+| Patching the wrong location when testing `cli.py` | `cli.py` does `from yate.logs import crash` inside `main()`, then calls **object methods**; patching `yate.logs.crash.install` is what takes effect | `patch("yate.logs.crash.install")` / `patch("yate.logs.crash.uninstall")` |
+| Directly mutating read-only state (`crash.err_file = None`) | property has no setter | In tests, mutate the underlying attribute (with `reportPrivateUsage` exemption), or go through a public method like `cleanup_on_exit()` |
+| Forgetting `_SessionFileHandler` is private | Underscore-prefixed name, an implementation detail; no public contract | Design separately (subclass or parameterize) when another format is needed; don't treat it as a public API |
+| Hand-writing fields in the `.err` header / `.log` header | Both headers are generated by `build_session_header()`; hand-writing makes the format drift | Pass parameters via `title` / `extra_lines` / `footer_lines` |
 
-
-
-## Differences from the first draft
-
-
+## Differences from the initial draft
 
 1. **Module location and name**: `yate/services/log_services.py` → **`yate/logs.py`** (top level).
 
-   The first draft placed the implementation under `yate/services/` and had thin wrappers import it, triggering the import cycle above;
+   The initial draft put the implementation under `yate/services/` and had the thin shell import it, triggering the import cycle above;
 
    moving it to the top level (leaf module) made the cycle disappear structurally.
 
 2. **`build_session_header` signature**: `service_name` + fixed line order →
 
-   `title` + `extra_lines` + `footer_lines`, to keep the tracing log's title decoration and line order byte-for-byte unchanged.
+   `title` + `extra_lines` + `footer_lines`, to keep the trace log's title decoration and line order byte-for-byte unchanged.
 
-3. **Thin wrappers: introduced → shrunk → deleted**. An intermediate version used `yate/crash.py` / `yate/tracing.py`
+3. **Thin shell: introduced → shrunk → deleted**. An intermediate version used `yate/crash.py` / `yate/tracing.py`
 
-   to re-export "the names with call sites" (methods re-exported as bound methods, because call sites were **module-attribute lookups**,
+   to re-export "the names with call sites" (methods re-exported as bound methods, because call sites are **module attribute lookups**,
 
-   and `patch("yate.crash.install")` depended on it). But this produced two paths (`logs.crash.x` and
+   and `patch("yate.crash.install")` depends on it). But this produced two paths (`logs.crash.x` and
 
-   `crash.x`), easy to confuse; the final decision was to **delete the thin wrappers** and unify on
+   `crash.x`), easily confusing; the final decision was to **delete the thin shell** and unify on
 
-   `from yate.logs import crash, tracing`. Cost: old forms like `from yate import crash/tracing` no longer work
+   `from yate.logs import crash, tracing`. Cost: old forms like `from yate import crash/tracing`
 
-   (all in-repo call sites were synced; external extensions relying on it need a one-line import change).
+   no longer work (all in-repo call sites synced; external extensions depending on it need a one-line import change).
 
-4. **`SessionFileHandler` flipped once more**: originally `_SessionFileHandler` (private) → promoted to public during refactor
+4. **`SessionFileHandler` flipped once**: originally `_SessionFileHandler` (private) → promoted to public during refactor (intended for the shell/tests, but never had a call site) → **reverted to private** after the shell was deleted.
 
-   (intended for the thin wrapper / tests, but never got a call site) → **changed back to private** after the thin wrappers were deleted.
-
-5. **Dropped re-export from `yate/services/__init__.py`**: 0 call sites in the library, and the singletons are not under the services package.
+5. **Dropped the re-export from `yate/services/__init__.py`**: 0 call sites library-wide, and the singletons aren't under the services package.
 
 6. **Tests**: patch targets changed from `yate.crash.*` to `yate.logs.crash.*`; `test_crash.py`
 
-   changed to singleton-direct; added `test_configure_is_a_thin_alias_of_install`; deleted per plan
+   changed to singleton direct connect; added `test_configure_is_a_thin_alias_of_install`; removed as planned
 
    `test_requested_level_keeps_a_falsy_resolution`.
 
-7. **`YateConfig` fully removed**: `install()` takes two scalars (`yate_trace` / `yate_trace_level`),
+7. **`YateConfig` removed entirely**: `install()` takes two scalars (`yate_trace` / `yate_trace_level`),
 
-   the level string is parsed inside the service via `resolve_level()` (explicit `None` check, preserves `NOTSET(0)`).
+   the level string parsed inside the service via `resolve_level()` (explicit `None` check, preserves `NOTSET(0)`).
 
-
-
-## Extensibility directions
-
-
+## Extensible directions
 
 1. **Re-add the crash → tracing mirror at the `cli.py` layer**: after both services are installed, register an
 
-   atexit callback (or wrap `sys.excepthook`) that checks `crash.had_crash`, and if
+   atexit callback (or wrap `sys.excepthook`), check `crash.had_crash`, and if
 
-   `tracing.is_enabled()` logs the last exception via `tracing.get_logger("crash").error(...)`.
+   `tracing.is_enabled()` then log the last exception with `tracing.get_logger("crash").error(...)`.
 
-   Coordination lives in the caller and does not re-introduce a `crash → tracing` import.
+   Coordination logic lives in the caller and does not re-introduce a `crash → tracing` import.
 
-2. **Move both services to `@dataclass(slots=True)`**: state declarations would be clearer; not done yet because
+2. **Both services switch to `@dataclass(slots=True)`**: state declarations would be clearer; not done now because
 
    tests still reset the underlying attributes directly (a public reset entry point must be designed first).
 
-3. **Extract a `LogService` `Protocol`** (not an ABC): if one day the two need to be treated polymorphically.
+3. **Extract a `LogService` `Protocol`** (not an ABC): if one day they need to be treated polymorphically.
 
-   Nothing does so currently. (Note: `yate/interfaces.py` was deleted in the 2026-09-22 layering refactor; the current architecture does not use `Protocol`.)
+   Nothing does so currently. (Note: `yate/interfaces.py` was deleted in the
 
-4. **Log rotation / cleanup**: cap the number of `.err` and `.log` files under `~/.yate/data/` (the filename-prefix
+   2026-09-22 layering refactor; the current architecture does not use `Protocol`.)
+
+4. **Log rotation / cleanup**: cap on the count of `.err` and `.log` files under `~/.yate/data/` (the filename-prefix
 
    constants are already centralized in `logs.py`, convenient for glob-based cleanup).
 
 5. **Add a `LogServiceRegistry` at the `cli.py` layer**: holds both singletons and provides
 
-   `install_all()` / `uninstall_all()` — the natural home for cross-service coordination (see #1).
+   `install_all()` / `uninstall_all()` — the natural home for cross-service coordination (see item 1).
 
-6. **Wire `crash.had_crash` / `tracing.is_enabled()` into `yate.diagnostics`**: so `--diag`
+6. **Wire `crash.had_crash` / `tracing.is_enabled()` into `yate.diagnostics`**: let `--diag`
 
-   can report "crashed on last run" / "tracing on this session".
+   report "crashed on last run" / "tracing on this session".
 
-7. **Grow `configure()` into a full state-merge method**: if tracing gains more yaterc switches in future
+7. **Grow `configure()` into a full state-merge method**: if tracing later gains more yaterc switches
 
-   (e.g. `yate_trace_format`), `configure()` is the natural extension point, while `install()` stays focused on
+   (e.g. `yate_trace_format`), `configure()` is the natural extension point, while `install()` keeps focusing on
 
-   env vars + rc trace/level.
+   environment variables + rc trace/level.

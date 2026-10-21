@@ -1,12 +1,12 @@
-# Fixing folder deletion not notifying LSP
+# Fix: Folder deletion not notifying LSP
 
-> **Implementation status**: ✅ Implemented — 2026-10-05 full verification: the document's self-description matches the code artifacts.
+> **Implementation status**: ✅ Implemented — verified 2026-10-05: document description matches code artifacts.
 
 >
 
-> The original implementation was in `yate/app_features/explorer.py::apply_delete(app: AppProtocol, ...)`,
+> Original implementation was in `yate/app_features/explorer.py::apply_delete(app: AppProtocol, ...)`,
 
-> but that module has been deleted in the "layered refactoring". The current logic has been migrated to `yate/editor_view/explorer.py`
+> which has been deleted in the "layered refactoring". Current logic migrated to `yate/editor_view/explorer.py`
 
 > and `yate/session.py` (`EditorSession.close_under`), using concrete objects
 
@@ -14,55 +14,33 @@
 
 >
 
-> **Remaining follow-up items**: The issue of renames not notifying LSP, mentioned in "Follow-up suggestion 3" of this document,
+> **Still-pending follow-ups**: The rename-not-notifying-LSP issue mentioned in "Follow-up Suggestion 3" of this document
 
-> may still exist and requires checking the current `ExplorerTree` rename flow.
+> may still exist and needs checking against the current `ExplorerTree` rename flow.
 
-
-
----
-
-
-
-## Fix plan: folder deletion not notifying LSP when closing tabs
-
-
-
-### Problem identification
-
-
-
-**File:** `yate/session.py` — `EditorSession.close_under()` (lines 182–197); the deletion entry point is in `yate/editor_view/explorer.py::submit_delete()` (lines 537–550). The original `yate/app_features/explorer.py::apply_delete` has been deleted in the layered refactoring, and the logic has been migrated here (verification correction 2026-09-28).
-
-
-
-**Root cause:** When deleting a folder causes multiple open tabs to close, lines 134–135 directly filter out the affected documents via a list comprehension and update `app.docs`, but **do not** call `lsp.on_document_closed()` for these closed documents. By contrast, `Editor.close_tab()` in `editor.py` (starting at line 499) correctly notifies LSP via `self.session.close_active()` (eventually through `EditorSession._notify_closed` → the `on_closed` callback `Editor._lsp_documents_closed` injected at `editor.py:113`, which calls `self.lsp.on_document_closed` at `editor.py:1335–1339`) (verification correction 2026-09-28).
-
-
-
-**Impact:** The LSP server retains stale `didOpen` state, which may cause duplicated diagnostics, incorrect completion context, and similar issues when reopening the same file in a tab later.
-
-
+>
 
 ---
 
+## Fix plan: LSP not notified when closing tabs on folder deletion
 
+### Problem localization
 
-### Task 1: Fix the missing LSP notification in the `apply_delete` function
+**File:** `yate/session.py` — `EditorSession.close_under()` (lines 182–197); the deletion entry point is in `yate/editor_view/explorer.py::submit_delete()` (lines 537–550). The original `yate/app_features/explorer.py::apply_delete` was deleted in the layered refactoring; logic migrated here (verified 2026-09-28).
 
+**Root cause:** When deleting a folder closes multiple open tabs, lines 134–135 directly filter out the affected documents via list comprehension and update `app.docs`, but do **not** call `lsp.on_document_closed()` for these closed documents. By contrast, `Editor.close_tab()` in `editor.py` (from line 499) correctly notifies LSP through `self.session.close_active()` (eventually via `EditorSession._notify_closed` → the `on_closed` callback `Editor._lsp_documents_closed` injected at `editor.py:113`, which calls `self.lsp.on_document_closed` at `editor.py:1335–1339`) (verified 2026-09-28).
 
+**Impact:** The LSP server keeps stale `didOpen` state; reopening a tab on the same file later may produce duplicate diagnostics, incorrect completion context, and similar issues.
+
+---
+
+### Task 1: Fix missing LSP notification in `apply_delete` function
 
 #### Steps
 
-
-
-**File to modify:** `yate/session.py` (`EditorSession.close_under`, lines 182–197) (verification correction 2026-09-28: the original `app_features/explorer.py` has been deleted and the logic migrated here).
-
-
+**Modify file:** `yate/session.py` (`EditorSession.close_under`, lines 182–197) (verified 2026-09-28: original `app_features/explorer.py` deleted, logic migrated here).
 
 **Current code (problematic section):**
-
-
 
 ```python
 
@@ -84,15 +62,9 @@
 
 ```
 
-
-
-**Fix approach:** Before filtering out `kept`, explicitly collect the list of closed documents first, then call `app.run_worker(app.lsp.on_document_closed(doc), group="lsp-sync", exclusive=False, exit_on_error=False)` for each document that has a `path`.
-
-
+**Fix approach:** Before filtering out `kept`, explicitly collect the list of closed documents first, then for each document with a `path` call `app.run_worker(app.lsp.on_document_closed(doc), group="lsp-sync", exclusive=False, exit_on_error=False)`.
 
 **Fixed code structure:**
-
-
 
 ```python
 
@@ -134,13 +106,9 @@
 
 ```
 
-
-
 #### Verification methods
 
-
-
-1. **Static code checks:** `AppProtocol` no longer exists (in the layered refactoring `interfaces.py` was deleted, and `AppProtocol` is explicitly forbidden by the architecture guard `tests/test_architecture.py::test_no_app_protocol`); `lsp` is the concrete `LspManager` on `Editor`/`YateApp`, and `run_worker` is provided by Textual's `Widget`/`App`. Passing type checking (pyright strict, 0 diagnostics) is sufficient (verification correction 2026-09-28).
+1. **Static code check:** `AppProtocol` no longer exists (deleted in `interfaces.py` during the layered refactoring; `AppProtocol` is explicitly forbidden by the architecture guard `tests/test_architecture.py::test_no_app_protocol`); `lsp` is the concrete `LspManager` on `Editor`/`YateApp`, and `run_worker` is provided by Textual's `Widget`/`App`. Passing type checking (pyright strict, 0 diagnostics) is sufficient (verified 2026-09-28).
 
 2. **Manual integration test scenario:**
 
@@ -150,31 +118,19 @@
 
    - Trigger the delete-folder action and confirm
 
-   - Observe: after the tabs close, reopen one of the files → confirm no duplicated diagnostics / no error logs from the LSP server
+   - Observe: after tabs close, reopen one of the files → confirm no duplicate diagnostics / no error logs from the LSP server
 
-3. **Compare with the existing `close_tab()` implementation:** Keep the call parameters (`group="lsp-sync"`, `exclusive=False`, `exit_on_error=False`) exactly consistent to ensure symmetric behavior.
-
-
+3. **Compare with existing `close_tab()` implementation:** Keep call parameters (`group="lsp-sync"`, `exclusive=False`, `exit_on_error=False`) exactly identical to ensure symmetric behavior.
 
 ---
 
-
-
 ### Task 2: Add unit test coverage (optional but recommended)
-
-
 
 #### Steps
 
-
-
-**File to modify:** `tests/test_lsp.py` (or create a new `tests/test_explorer_lsp.py`)
-
-
+**Modify file:** `tests/test_lsp.py` (or create new `tests/test_explorer_lsp.py`)
 
 Write a test verifying that `apply_delete` correctly triggers the `didClose` notification:
-
-
 
 ```python
 
@@ -238,51 +194,33 @@ async def test_apply_delete_notifies_lsp_did_close(tmp_path):
 
 ```
 
-
-
 #### Verification methods
-
-
 
 1. **Run `pytest`**: confirm the new test passes
 
-2. **Regression tests**: confirm the existing `on_document_closed` related tests in `tests/test_lsp.py` (lines 703, 829) still pass (verification correction 2026-09-28).
+2. **Regression test**: confirm the existing `on_document_closed`-related tests in `tests/test_lsp.py` (lines 703, 829) still pass (verified 2026-09-28).
 
 3. **Run the full test suite**: `pytest tests/` to confirm no regressions
 
-
-
 ---
-
-
 
 ### Risk analysis
 
-
-
-| Risk                                                                                | Likelihood | Impact | Mitigation                                                                       |
-| --------------------------------------------------------------------------------- | --- | --- | -------------------------------------------------------------------------- |
-| **Call-order issue**: calling `on_document_closed` only after updating `app.docs = kept` may cause LSP internal state to desync from actual documents | Low   | Medium   | In the code, call `on_document_closed` **first**, then assign `app.docs = kept`, consistent with the `close_tab()` pattern |
-| **`run_worker` async scheduling issue**: multiple `run_worker` calls may be delayed by the scheduler                              | Low   | Low   | `close_tab()` uses the same `group="lsp-sync"` pattern; Textual's worker group ensures same-group tasks run in order   |
-| **Empty folder / folder with no open tabs deletion**: `closed_docs` is empty, skip the notification loop                                    | Low   | No impact | The `if closed_docs:` guard correctly handles the edge case                                              |
-| **Interface compatibility**: `EditorSession`/`Editor` use concrete types (`LspManager`, etc.), no `AppProtocol`; `run_worker` is provided by Textual | Very low  | Low   | `interfaces.py` has been deleted and `AppProtocol` is forbidden by the architecture guard (verification correction 2026-09-28) |
-
-
+| Risk | Probability | Impact | Mitigation |
+| --- | --- | --- | --- |
+| **Call ordering issue**: calling `on_document_closed` only after updating `app.docs = kept` may cause LSP internal state to desync from actual documents | Low | Medium | In the code, call `on_document_closed` **before** assigning `app.docs = kept`, consistent with the `close_tab()` pattern |
+| **`run_worker` async scheduling issue**: multiple `run_worker` calls may be deferred by the scheduler | Low | Low | `close_tab()` uses the same `group="lsp-sync"` pattern; Textual's worker groups ensure in-group tasks execute in order |
+| **Empty folder / folder with no open tabs deletion**: `closed_docs` is empty, skip the notification loop | Low | No impact | The `if closed_docs:` guard correctly handles the edge case |
+| **Interface compatibility**: `EditorSession`/`Editor` use concrete types (`LspManager`, etc.), no `AppProtocol`; `run_worker` provided by Textual | Very low | Low | `interfaces.py` deleted, `AppProtocol` forbidden by architecture guard (verified 2026-09-28) |
 
 ---
 
-
-
 ### Follow-up suggestions
 
+1. **Unified entry point for LSP close notification:** Consider extracting the "close multiple documents and notify LSP" logic into a private method on `YateApp` (e.g. `_close_docs_with_lsp_notification(docs)`), shared by `close_tab()` and `apply_delete()`, to avoid the two implementations drifting apart.
 
+2. **Diagnostics cleanup verification:** After the fix, observe in real use whether the LSP diagnostics panel correctly clears the diagnostics for the affected files when deleting a folder, as an end-to-end validation.
 
-1. **Unified entry point for LSP close notifications:** Consider later extracting the logic of "closing multiple documents and notifying LSP" into a private method of `YateApp` (e.g., `_close_docs_with_lsp_notification(docs)`), shared by `close_tab()` and `apply_delete()` to avoid the two implementations drifting apart.
-
-2. **Diagnostic cleanup verification:** After the fix, observe in real usage whether the LSP diagnostics panel correctly clears the diagnostics for the corresponding files when a folder is deleted, as an end-to-end verification.
-
-3. **Investigate related issues:** It is recommended to check whether `apply_rename` in `app_features/explorer.py` (lines 98–118) also needs LSP notifications — a rename should first `didClose` the old URI and then `didOpen` the new URI; the current implementation seems to only update `doc.path` without notifying LSP.
-
-
+3. **Same-family issue investigation:** Suggest checking whether `apply_rename` in `app_features/explorer.py` (lines 98–118) also needs LSP notification — a rename should `didClose` the old URI before `didOpen` the new URI; the current implementation appears to only update `doc.path` without notifying LSP.
 
 ---

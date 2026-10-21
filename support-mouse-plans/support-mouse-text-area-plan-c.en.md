@@ -1,69 +1,97 @@
-# support-mouse plan-c: text-area mouse + keymap coordination (wave-2)
+# support-mouse plan-c: text-area mouse + keymap collaboration (wave-2)
 
+Inputs: overview.md research findings §text-area coordinates and selection mapping factors, §Textual runtime facts;
 
-Input: overview.md research findings §Text-area coordinate and selection-mapping factors, §Textual runtime facts;
+plan-a artifact `config.support_mouse`; plan-b artifacts `pane-sep-h/v` border contract and
 
-plan-a artifact `config.support_mouse`; plan-b artifact `pane-sep-h/v` border contract and
+`PaneHost` separator dragging. issue IKJRFK requirement 1 (vsc/vim dual keymap, vim
 
-`PaneHost` separator dragging. issue IKJRFK requirement 1 (vsc/vim dual keymap, vim normal/visual/insert coordination) and the text-area portion of requirement 3.
+normal/visual/insert collaboration) and the text-area portion of requirement 3.
 
+## I. Event path selection (decision and rejection rationale)
 
-## 1. Event pipeline selection (decision and rejection rationale)
+**Selected: EditorView forwarding + new L3 flow module `flows/mouse_flows.py` for dispatch.**
 
+EditorView keeps its docstring-declared role ("pure renderer … forwards every
 
-**Selected: EditorView forwarding + new L3 flow module `flows/mouse_flows.py` dispatch**.
+key to the editor", `yate/editor_view/editor.py:124-131`): it provides geometry
 
-EditorView keeps its docstring-declared role ("pure renderer … forwards every key to the editor", `yate/editor_view/editor.py:124-131`): it provides coordinate conversion and forwards mouse events; cross-collaborator operations (vim mode transition, selection semantics, full UI refresh) belong to `MouseFlows` (`*Flows` naming, §三.8 integration checklist satisfied item by item).
+conversion and forwards mouse events; cross-collaborator operations (vim mode
 
+migration, selection semantics, full-UI refresh) belong to `MouseFlows` (`*Flows`
+
+naming, §III.8 access checklist satisfied item by item).
 
 Rejected alternatives:
 
+1. **Implement all behavior directly inside EditorView**: click→cursor is a single
 
-1. **Implement all behavior directly inside EditorView**: click→cursor is a single collaborator, but visual exit and status-bar refresh span keymap + chrome; stuffing it into an L2 component violates the layering responsibility table ("Editor only adds operations spanning multiple collaborators"). Rejected.
+   collaborator, but visual exit and status-bar refresh span keymap + chrome, stuffing
 
-2. **Reuse the `handle_key` path to fake mouse as keys**: the mouse has no key chord (the keyproto key-chord model does not include the mouse); faking key names would pollute the keymap table and the R10 dispatch semantics. Rejected.
+   them into an L2 component violates the layering responsibility table
 
-3. **No flow module, methods piled onto Editor**: editor.py is already 907 lines (exempt list), and §三.8 explicitly lists "a single flow split into an independent module" as a self-check item. Rejected.
+   ("Editor only adds operations that span multiple collaborators"). Rejected.
 
+2. **Reuse the `handle_key` path by faking the mouse as keys**: the mouse has no
 
-Selection writes **reuse `TextBuffer.set_cursor(pos, select=...)`** (`yate/editor_core/buffer.py:327-342`): same path as shift+arrow / vim motion, no separate selection state is introduced (overview §research already proved anchor equals selection).
+   keychord (the keyproto keychord model excludes the mouse); faking key names would
 
+   pollute the keymap table and the R10 dispatch semantics. Rejected.
 
-### Event ↔ semantics mapping (decided)
+3. **No flow module, just piling methods onto Editor**: editor.py is already 907 lines
 
+   (exemption list), and §III.8 explicitly lists "single flow already split into its own
+
+   module" as a self-check item. Rejected.
+
+Selection writes **reuse `TextBuffer.set_cursor(pos, select=...)`**
+
+(`yate/editor_core/buffer.py:327-342`): same path as shift+arrow / vim motion,
+
+no separate selection state (overview §research already proved anchor is the selection).
+
+### Event ↔ semantic mapping (decided)
 
 | Event (Textual) | Condition | Behavior |
 |---|---|---|
-| `MouseDown` button=1 | — | Focus this view (activate pane); vim visual → exit; move cursor to the hit position (`select=event.shift` supports shift-extending the selection); `capture_mouse()` |
+| `MouseDown` button=1 | — | Focus this view (activate pane); vim visual → exit; move cursor to hit position (`select=event.shift` supports shift-extending the selection); `capture_mouse()` |
 | `MouseMove` button=1 | dragging | `set_cursor(pos, select=True)` (after press, anchor=press position → character selection) |
-| `MouseUp` | dragging | end drag, refresh |
-| `Click.chain==2` | double-click | select word (`word_span`) |
-| `Click.chain>=3` | triple-click | select line (0..len(line)) |
-| `MouseDown` other buttons | — | do not consume, bubble (scrollbar / future use) |
-
+| `MouseUp` | dragging | End drag, refresh |
+| `Click.chain==2` | double click | Select word (`word_span`) |
+| `Click.chain>=3` | triple click | Select line (0..len(line)) |
+| `MouseDown` other button | — | Do not consume, bubble (scrollbar/future use) |
 
 insert-mode click: `mode` unchanged, only move cursor (no keymap call);
 
-vsc keymap has no modal state, click just moves cursor — both keymaps are naturally "both open" (requirement 1).
+vsc keymap has no modal state, click just moves the cursor — both keymaps are
 
+naturally "both open" (requirement 1).
 
 ### Architecture boundary annotations (R clauses and guards)
 
+- **R11**: `flows/mouse_flows.py` imports `yate.editor_view.editor` →
 
-- **R11**: `flows/mouse_flows.py` imports `yate.editor_view.editor` → register it in `tests/test_architecture.py`'s `UI_FROZEN_FILES` (this plan §二.6).
+  register in `tests/test_architecture.py`'s `UI_FROZEN_FILES` (this plan §II.6).
 
-- **§三.8 integration checklist**: name `MouseFlows`; declare class attribute in editor.py; inject via `_build_pane_stack` factory construction; does not hold an App handle (the guard `test_flow_modules_hold_no_app_handle` covers it automatically); update the assembly-order comment.
+- **§III.8 access checklist**: name `MouseFlows`; editor.py declares a class attribute;
 
-- **R2/R6/naming guards**: no new Protocol, no TYPE_CHECKING, `*Flows` compliant naming.
+  `_build_pane_stack` factory constructor injects it; does not hold an App handle (the
 
-- **R10 same-source constraint**: consumed events get `event.stop() + prevent_default()` on the EditorView side; unconsumed ones are released (must not be swallowed unconditionally).
+  `test_flow_modules_hold_no_app_handle` guard covers it automatically); update the
 
+  assembly-order comment.
 
-## 2. Concrete changes (located by line number)
+- **R2/R6/naming guard**: no new Protocol, no TYPE_CHECKING, `*Flows` compound name.
 
+- **R10 same-source constraint**: consumed events get `event.stop() +
 
-### 1. `yate/editor_core/buffer.py`: `word_span` pure function (placed after `word_end` (line 79))
+  prevent_default()` on the EditorView side; unconsumed ones pass through (no
 
+  unconditional swallowing).
+
+## II. Concrete changes (located by line number)
+
+### 1. `yate/editor_core/buffer.py`: `word_span` pure function (placed after `word_end`, line 79)
 
 ```python
 
@@ -89,12 +117,11 @@ def word_span(line: str, col: int) -> tuple[int, int]:
 
 ```
 
+(buffer.py is in the 800-line exemption list, adding ~10 lines; when implementing,
 
-(buffer.py is in the 800-line exemption list, adding ~10 lines; when implementing, first verify the semantics of `_is_word` at lines 46-48 before writing the docstring.)
+first verify the semantics of `_is_word` at lines 46-48 before writing the docstring.)
 
-
-### 2. `yate/keymaps/vim.py`: `drop_visual` (placed near the existing mode-transition helpers, around lines 350-370)
-
+### 2. `yate/keymaps/vim.py`: `drop_visual` (placed near the existing mode-migration helpers, roughly lines 350-370)
 
 ```python
 
@@ -118,9 +145,7 @@ def drop_visual(self) -> None:
 
 ```
 
-
 ### 3. `yate/flows/mouse_flows.py` (new file, ~130 lines)
-
 
 ```python
 
@@ -356,19 +381,29 @@ class MouseFlows:
 
 ```
 
+(`session`/`message` currently only used for state recording; if pyright reports
 
-(`session`/`message` currently only used for recording state; if pyright reports unused attributes, remove `message` from the signature and backfill this doc — prefer fewer injection params over more. Adjust the `EditorSession` import accordingly.)
+unused attributes, remove `message` from the signature and backfill this document —
 
+prefer fewer constructor-injected dependencies over more. Adjust the `EditorSession`
+
+import accordingly.)
 
 ### 4. `yate/editor_view/editor.py`
 
+1. imports (line 12): `from textual.events import Click, Focus, Key,
 
-1. imports (line 12): `from textual.events import Click, Focus, Key, MouseDown, MouseMove, MouseEvent, MouseUp, Resize`.
+   MouseDown, MouseMove, MouseEvent, MouseUp, Resize`.
 
-2. `__init__` (lines 146-156): after `handle_key` add the parameter `handle_mouse: Callable[[MouseEvent], bool] | None = None` (keyword-only region), store `self.handle_mouse = handle_mouse`, comment: mouse analogue of `dispatch_key` (`None` = no mouse, headless/old-test compatibility).
+2. `__init__` (lines 146-156): after `handle_key`, add the parameter
 
-3. after `on_key` (lines 289-298) add geometry and forwarding:
+   `handle_mouse: Callable[[MouseEvent], bool] | None = None`
 
+   (keyword-only section), store `self.handle_mouse = handle_mouse`,
+
+   comment: mouse analogue of `dispatch_key` (`None` = no mouse, headless/legacy-test compatible).
+
+3. after `on_key` (lines 289-298), add geometry and forwarding:
 
 ```python
 
@@ -472,19 +507,21 @@ def on_click(self, event: Click) -> None:
 
 ```
 
+Note: `release_mouse()` is a safe no-op when no capture is held (textual/widget.py:4624).
 
-Note: `release_mouse()` is a safe no-op when not captured (textual/widget.py:4624).
+### 5. `yate/editor.py` (L3 wiring, §III.8 checklist)
 
+1. imports: line 27 expands to `from textual.events import Key, MouseEvent`;
 
-### 5. `yate/editor.py` (L3 wiring, §三.8 checklist)
+   flows import section (lines 48-56) adds
 
+   `from yate.flows.mouse_flows import MouseFlows`.
 
-1. imports: expand line 27 to `from textual.events import Key, MouseEvent`; in the flows import region (lines 48-56) add `from yate.flows.mouse_flows import MouseFlows`.
+2. class attribute declaration section (lines 317-346): add `mouse_flows: MouseFlows`.
 
-2. class attribute declaration region (lines 317-346): add `mouse_flows: MouseFlows`.
+3. `_build_pane_stack` (lines 191-291): after `ed.pane_host = PaneHost(...)`
 
-3. `_build_pane_stack` (lines 191-291): after `ed.pane_host = PaneHost(...)` (line 209) construct:
-
+   (line 209) construct:
 
 ```python
 
@@ -502,14 +539,17 @@ ed.mouse_flows = MouseFlows(
 
 ```
 
+and sync the controller list in `_build_pane_stack`'s docstring (where lines
 
-Also sync the controller list in `_build_pane_stack`'s docstring (the comment at lines 202-199 mentions LspSync/OverlayFlows/ShellFlows/CompletionFlows — append MouseFlows there).
+202-199 mention LspSync/OverlayFlows/ShellFlows/CompletionFlows, append MouseFlows).
 
+1. `make_view` (lines 397-406): after `handle_key=self.handle_key` add
 
-4. `make_view` (lines 397-406): after `handle_key=self.handle_key` add `handle_mouse=partial(self._on_view_mouse, leaf_id)` (`partial` already imported, line 21).
+   `handle_mouse=partial(self._on_view_mouse, leaf_id)`
 
-5. new method (near `handle_raw_key`):
+   (`partial` already imported, line 21).
 
+2. new method (near `handle_raw_key`):
 
 ```python
 
@@ -527,9 +567,7 @@ def _on_view_mouse(self, leaf_id: int, event: MouseEvent) -> bool:
 
 ```
 
-
-### 6. `tests/test_architecture.py`: `UI_FROZEN_FILES` registration (dict starting at line 124)
-
+### 6. `tests/test_architecture.py`: `UI_FROZEN_FILES` registration (dict starting line 124)
 
 ```python
 
@@ -543,84 +581,160 @@ def _on_view_mouse(self, leaf_id: int, event: MouseEvent) -> bool:
 
 ```
 
+(R11: a flows module's new editor_view import must be registered first; registering
 
-(R11: a new editor_view import in flows must be registered first; registration updates the guard surface of `test_collaborators_keep_widget_coupling_frozen`.)
+is the guard surface update for `test_collaborators_keep_widget_coupling_frozen`.)
 
-
-## 3. New tests (detailed cases)
-
+## III. New tests (detailed cases)
 
 ### `tests/test_vim_keymap.py`
 
+1. `test_drop_visual_from_visual_returns_to_normal`: follow this file's existing
 
-1. `test_drop_visual_from_visual_returns_to_normal`: use the existing keymap test fixtures in this file; enter VISUAL via `v` (or set `keymap.mode = VimMode.VISUAL` directly); after `drop_visual()` assert `keymap.mode is VimMode.NORMAL`.
+   keymap fixture; enter VISUAL with `v` (or directly set `keymap.mode = VimMode.VISUAL`);
 
-2. `test_drop_visual_from_visual_line_returns_to_normal`: same as above, `V` / `VimMode.VISUAL_LINE` → NORMAL.
+   after `drop_visual()` assert `keymap.mode is VimMode.NORMAL`.
 
-3. `test_drop_visual_from_normal_is_noop`: after calling under NORMAL, `mode is VimMode.NORMAL`.
+2. `test_drop_visual_from_visual_line_returns_to_normal`: same as above, `V` /
 
-4. `test_drop_visual_from_insert_is_noop`: enter INSERT via `i`, then call; `mode is VimMode.INSERT` (a mouse click does not kick out of insert mode).
+   `VimMode.VISUAL_LINE` → NORMAL.
 
+3. `test_drop_visual_from_normal_is_noop`: called in NORMAL state,
+
+   `mode is VimMode.NORMAL`.
+
+4. `test_drop_visual_from_insert_is_noop`: enter INSERT with `i` then call,
+
+   `mode is VimMode.INSERT` (a mouse click does not kick out of insert mode).
 
 ### `tests/test_editor_core.py`
 
+1. `test_word_span_returns_word_bounds`:
 
-5. `test_word_span_returns_word_bounds`: `word_span("hello world", 0) == (0, 5)`, `word_span("hello world", 8) == (6, 11)`.
+   `word_span("hello world", 0) == (0, 5)`, `word_span("hello world", 8) == (6, 11)`.
 
-6. `test_word_span_non_word_char_returns_empty`: `word_span("a b", 2) == (2, 2)` (double-clicking on a space creates no selection).
+2. `test_word_span_non_word_char_returns_empty`:
 
-7. `test_word_span_out_of_range_returns_empty`: `word_span("abc", 10) == (10, 10)`.
+   `word_span("a b", 2) == (2, 2)` (double-click on space makes no selection).
 
+3. `test_word_span_out_of_range_returns_empty`:
 
-### `tests/test_app_mouse.py` (new file; harness follows the run_test pattern of `tests/test_app_textual.py` / textual-pilot-smoke skill; write the target file with known content via tmp_path, e.g. `"hello world\nsecond line\n"`)
+   `word_span("abc", 10) == (10, 10)`.
 
+### `tests/test_app_mouse.py` (new file; harness references `tests/test_app_textual.py`'s
 
-8. `test_mouse_click_moves_cursor`:
+run_test pattern / textual-pilot-smoke skill; target file written via tmp_path with
 
-   - Action: `pilot.click(EditorView, offset=(gutter+5, 0))` (gutter=6: `gutter_width() = max(3, 2)+3 = 6`, two-line doc; x=11 lands on cell 5 of "hello world").
+known content such as `"hello world\nsecond line\n"`)
 
-   - Assert: `buf.cursor == (0, 5)`; `app.editor.panes.active_view is the_view`.
+1. `test_mouse_click_moves_cursor`:
 
-9. `test_mouse_gutter_click_clamps_column_zero`: `pilot.click(EditorView, offset=(2, 0))` → `buf.cursor == (0, 0)`.
+   - Action: `pilot.click(EditorView, offset=(gutter+5, 0))` (gutter=6:
 
-10. `test_mouse_drag_selects_range`: `pilot.mouse_down(EditorView, offset=(6, 0))` → `pilot._post_mouse_events([MouseMove, MouseUp], widget=EditorView, offset=(9, 0))` → `buf.selected_text() == "hel"`.
+     `gutter_width() = max(3, 2)+3 = 6`, two-line doc; x=11 lands on
 
-11. `test_mouse_double_click_selects_word`: `pilot.double_click(EditorView, offset=(8, 0))` → `buf.selected_text() == "world"` ("world" is at cells 6..11).
+     cell 5 of "hello world").
 
-12. `test_mouse_triple_click_selects_line`: click three times (`pilot.click(..., times=3)`) → selection covers the whole line `buf.selected_text() == "hello world"`.
+   - Assert: `buf.cursor == (0, 5)`; `app.editor.panes.active_view is that view`.
 
-13. `test_visual_mode_click_exits_to_normal`: vim keymap (set `keymap="vim"` at construction or switch via `:set`); after `pilot.press("v")` click elsewhere → `VimKeymap.mode is VimMode.NORMAL` and `buf.has_selection() is False`.
+2. `test_mouse_gutter_click_clamps_column_zero`:
 
-14. `test_insert_mode_click_moves_cursor_keeps_insert`: after `pilot.press("i")` click → cursor moves and `mode is VimMode.INSERT`.
+   `pilot.click(EditorView, offset=(2, 0))` → `buf.cursor == (0, 0)`.
 
-15. `test_click_activates_clicked_pane`: after `:vsplit` click the lower pane → `panes.active.id` becomes the lower leaf id.
+3. `test_mouse_drag_selects_range`:
 
-16. `test_shift_click_extends_selection`: first click position A, then `pilot.click(EditorView, offset=..., shift=True)` → `buf.selection()` covers A..B.
+   `pilot.mouse_down(EditorView, offset=(6, 0))` →
 
-17. `test_separator_border_press_bubbles_to_pane_host` (plan-b contract pin): in a split pane, click the `pane-sep-v` border cell → `buf.cursor` unchanged (wave-2 side review of plan-b case 6).
+   `pilot._post_mouse_events([MouseMove, MouseUp], widget=EditorView,
 
+   offset=(9, 0))` → `buf.selected_text() == "hel"`.
 
-## 4. Verification plan
+4. `test_mouse_double_click_selects_word`:
 
+   `pilot.double_click(EditorView, offset=(8, 0))` →
+
+   `buf.selected_text() == "world"` ("world" at cells 6..11).
+
+5. `test_mouse_triple_click_selects_line`:
+
+   triple-click (`pilot.click(..., times=3)`) → selection covers the whole line
+
+   `buf.selected_text() == "hello world"`.
+
+6. `test_visual_mode_click_exits_to_normal`: vim keymap (construct with
+
+   `keymap="vim"` or switch via `:set`); after `pilot.press("v")` click elsewhere →
+
+   `VimKeymap.mode is VimMode.NORMAL` and `buf.has_selection() is False`.
+
+7. `test_insert_mode_click_moves_cursor_keeps_insert`: after `pilot.press("i")`
+
+   click → cursor moves and `mode is VimMode.INSERT`.
+
+8. `test_click_activates_clicked_pane`: after `:vsplit` click the lower pane →
+
+   `panes.active.id` changes to the lower leaf id.
+
+9. `test_shift_click_extends_selection`: first click position A, then
+
+   `pilot.click(EditorView, offset=..., shift=True)` →
+
+   `buf.selection()` covers A..B.
+
+10. `test_separator_border_press_bubbles_to_pane_host` (plan-b contract pin):
+
+    in a split pane, click the `pane-sep-v` border cell → `buf.cursor` unchanged
+
+    (wave-2 side recheck of plan-b case 6).
+
+## IV. Verification plan
 
 | Item | Command | Pass criterion |
 |---|---|---|
-| Unit tests | `.venv\Scripts\python.exe -m pytest tests/test_app_mouse.py tests/test_vim_keymap.py tests/test_editor_core.py -q` | exit code 0, including the 17 cases above |
-| Architecture | `.venv\Scripts\python.exe -m pytest tests/test_architecture.py -q` | 25+ guards all green (including the new UI_FROZEN_FILES registration surface and coverage of the new module by `test_flow_modules_hold_no_app_handle`) |
-| Regression | `.venv\Scripts\python.exe -m pytest tests/test_app_render.py tests/test_app_textual.py tests/test_dispatch_guards.py -q` | exit code 0 (no rendering/dispatch regressions) |
-| Types | `.venv\Scripts\python.exe -m pyright yate/ tests/ tools/` | zero diagnostics |
-| Manual | Run yate: single/double/triple click / drag; repeat in vim mode | Status-bar mode chip and selection behavior match the §1 mapping table |
+| Unit | `.venv\Scripts\python.exe -m pytest tests/test_app_mouse.py tests/test_vim_keymap.py tests/test_editor_core.py -q` | Exit code 0, including the 17 cases above |
+| Arch | `.venv\Scripts\python.exe -m pytest tests/test_architecture.py -q` | All 25+ guards green (incl. new UI_FROZEN_FILES surface and `test_flow_modules_hold_no_app_handle` coverage of the new module) |
+| Regression | `.venv\Scripts\python.exe -m pytest tests/test_app_render.py tests/test_app_textual.py tests/test_dispatch_guards.py -q` | Exit code 0 (no render/dispatch regression) |
+| Types | `.venv\Scripts\python.exe -m pyright yate/ tests/ tools/` | Zero diagnostics |
+| Manual | Run yate: single/double/triple click / drag; repeat for vim mode | Status-bar mode chip and selection behavior match §I mapping table |
 
+## V. Risks and rollback
 
-## 5. Risks and rollback
+- Risk: coordinate-mapping drift (gutter/`scroll_col`/wide chars/Chinese) — mapping
 
+  shares the same source as rendering (same `_gutter_w`/`scroll_col`/`cell_to_char`),
 
-- Risk: coordinate-mapping misalignment (gutter/`scroll_col`/wide characters/Chinese) — the mapping shares the same source as rendering (the same `_gutter_w`/`scroll_col`/`cell_to_char`), covered by cases 9-12; clicking the second cell of a wide character lands on the glyph's first column (the `cells >= cell` semantics of `cell_to_char`), which is acceptable.
+  covered by cases 9-12; a second-cell click of a wide char lands on the glyph's
 
-- Risk: the per-`_refresh()` cost of `_on_move` — the version guard in `lsp.notify_edit` (`yate/editor_lsp/manager.py:379-385`), and the early return in `doc_shown_later` (`yate/flows/lsp_sync.py:66-74`) make the cost comparable to keyboard movement; if dragging a large file is measured to stutter in practice, the fallback downgrade is: change `_on_move` to `view.content_changed()` + leave `self._message` untouched, refresh the status bar on MouseUp (implement after backfilling this doc).
+  first column (`cell_to_char`'s `cells >= cell` semantics), acceptable.
 
-- Risk: the first MouseDown of a double-click already moved the cursor and cleared the anchor, then Click(chain=2) selects the word — the net effect is correct; pilot's `double_click` relies on the synthesized chain (app.py 4086-4117), and case 11 verifies this path.
+- Risk: per-`_refresh()` overhead in `_on_move` — `lsp.notify_edit` version guard
 
-- Risk: architecture-guard regression — `MouseFlows` holds no App handle, uses `*Flows` naming, and the UI_FROZEN_FILES registration is committed together with the code.
+  (`yate/editor_lsp/manager.py:379-385`), `doc_shown_later` early return
 
-- Rollback: revert `editor_view/editor.py` + delete `flows/mouse_flows.py` + the three small edits in editor.py/vim.py/buffer.py; the `handle_mouse=None` default guarantees zero behavior when unwired (forward compatible, no need to roll back test files).
+  (`yate/flows/lsp_sync.py:66-74`), cost is the same order as keyboard movement; if
+
+  large-file drag is observed to stutter in practice, fallback downgrade: change
+
+  `_on_move` to `view.content_changed()` + no `self._message` change, status-bar
+
+  refreshes on MouseUp (implement after backfilling this doc).
+
+- Risk: the first MouseDown of a double-click already moved the cursor and cleared the
+
+  anchor, then Click(chain=2) selects the word — net effect is correct; pilot's
+
+  `double_click` relies on a synthesized chain (app.py 4086-4117), case 11 verifies
+
+  this link.
+
+- Risk: architecture-guard regression — `MouseFlows` holds no App handle, `*Flows`
+
+  naming, UI_FROZEN_FILES registration committed together with the code.
+
+- Rollback: revert `editor_view/editor.py` + delete `flows/mouse_flows.py` +
+
+  the three small edits in editor.py/vim.py/buffer.py; the `handle_mouse=None`
+
+  default guarantees zero behavior when unwired (forward compatible, no need to
+
+  roll back test files).

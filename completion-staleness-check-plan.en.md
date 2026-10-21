@@ -1,34 +1,34 @@
 # Completion Staleness Check Fix Plan
 
-
-
-> **Implementation Status**: ✅ Implemented — 2026-10-05 full verification: the document's description is consistent with the code artifacts.
+> **Implementation status**: ✅ Implemented — as of 2026-10-05 a full cross-check confirms the document's description matches the code artifacts.
 
 >
 
-> - `yate/app_features/completion.py` already has the `_current_prefix()` helper; the staleness guards on both paths (buffer-based and LSP) now compare `buf.row`, the current column, and the prefix text (`buf.col != cur_col or cur_prefix != prefix`) instead of only checking the row.
+> - `yate/app_features/completion.py` already has the `_current_prefix()` helper; the staleness guards on both paths
 
-> - `accept()` now judges by row/column range (equivalent to `row < r0 or row > r1`); the `row != r0 or row != r1` logic error pointed out in review does not exist.
+>
 
-> - This document is retained as a design record (including root cause analysis and alternative approaches).
+>   (buffer-based and LSP) now compare `buf.row`, the current column, and the prefix text
 
+>
 
+>   (`buf.col != cur_col or cur_prefix != prefix`) instead of only checking the row.
+
+> - `accept()` now decides by row/column range (equivalent to `row < r0 or row > r1`),
+
+>
+
+>   so the `row != r0 or row != r1` logic error flagged in review does not exist.
+
+> - This document is retained as a design record (including root-cause analysis and alternative approaches).
 
 ## Summary
 
-
-
 The completion popup staleness check in `yate/app_features/completion.py` only compares the row (`buf.row != row`) after an LSP `await` returns, but ignores the column position. If the user keeps typing on the same row while the LSP request is in flight, the stale completions are still displayed. When the user accepts one of these stale items, `replace_range` uses outdated coordinates, potentially corrupting text by replacing the wrong span. This plan strengthens the staleness guard by also checking the column and the prefix text.
-
-
 
 ## Current State Analysis
 
-
-
 ### File: `yate/app_features/completion.py`
-
-
 
 #### 1. Staleness check — Buffer-based path (lines 117–123)
 
@@ -52,8 +52,6 @@ if (
 
 Only row is compared. Column changes on the same row pass through.
 
-
-
 #### 2. Staleness check — LSP path (lines 156–163)
 
 ```python
@@ -76,8 +74,6 @@ if (
 
 Same deficiency — only row compared after `await app.lsp.request_completion(...)`.
 
-
-
 #### 3. Capture at start of `_worker` (lines 98–104)
 
 ```python
@@ -99,8 +95,6 @@ prefix = line[i:col]
 ```
 
 Both `col` and `prefix` are captured and available for comparison — they just aren't used in the stale checks.
-
-
 
 #### 4. Accept method — existing guards (lines 202–219)
 
@@ -146,11 +140,7 @@ buf.replace_range(start, end, item.insert_text)
 
 The `accept` method already has a defensive range check, but it still permits replacement when the cursor is *forward* of the original range (`if row == r1 and col >= c1: c1 = col` extends the replacement forward). This is safe for buffer-based completions but not sufficient to prevent a stale item from corrupting text when the row hasn't changed but the column has moved past what the completion was for.
 
-
-
 ### Root Cause
-
-
 
 The `_worker` coroutine captures `row` and `col` (line 98) and `prefix` (line 104) before awaiting LSP. The stale checks at lines 120 and 160 only re-check `row`. `col` and `prefix` are never re-compared. So:
 
@@ -162,11 +152,7 @@ The `_worker` coroutine captures `row` and `col` (line 98) and `prefix` (line 10
 
 - Stale completions shown; accepting one replaces range `(5, 4)-(5, 7)` (outdated) with the completion text
 
-
-
 ## Proposed Changes
-
-
 
 ### Change 1: Strengthen staleness check in buffer-based completion path
 
@@ -218,8 +204,6 @@ if (
 
 **Why:** Comparing `col` is a cheap and direct guard. Comparing the prefix text is more robust — it catches cases where the user *deletes* characters, moves the cursor within the same prefix, or pastes something. It also guards against silent buffer edits that shift the row length without changing the row number.
 
-
-
 ### Change 2: Strengthen staleness check in LSP completion path
 
 **File:** `yate/app_features/completion.py`  
@@ -231,8 +215,6 @@ if (
 **How:** Replace the existing condition with the same logic as Change 1.  
 
 **Why:** Identical rationale to Change 1. This is the primary location referenced in the issue.
-
-
 
 ### Change 3: Factor out helper (optional but recommended)
 
@@ -288,8 +270,6 @@ if (
 
 **Why:** DRY — the prefix-recomputation logic mirrors what `_worker` already does at lines 99–104 and what `accept` does at lines 216–218. A single helper reduces drift risk.
 
-
-
 ### Change 4: Make `accept` refuse clearly stale completions
 
 **File:** `yate/app_features/completion.py`  
@@ -322,35 +302,19 @@ if item.has_range():
 
 **Why:** Closing the popup consumes a keystroke (Enter/Tab), but the editor might have processed additional keys between the popup being selected and `accept()` being called. A final row check prevents cross-row corruption.
 
-
-
 ## Assumptions & Decisions
-
-
 
 1. **Row is the primary guard, column is secondary.** If the row changes, the completion is obviously stale. The column/prefix checks catch the same-row case.
 
-
-
 2. **Prefix text comparison is more robust than column comparison alone.** If a user types past the original prefix (`"pr"` → `"priority"`), the current prefix grows; comparing the full prefix catches this. If the user deletes back past the original prefix, the prefix shrinks; this is also caught. Column comparison alone would not catch deletion or paste scenarios reliably.
-
-
 
 3. **`_current_prefix` helper mirrors the worker's prefix definition.** The worker uses `isalnum() or "_"` for prefix boundary. The helper must use the same definition, not `buffer_completions._ident_prefix` (which also includes `/`, `\`, `~` for path completions — a subtly broader definition used only for filesystem path detection, not general LSP/popup guarding).
 
-
-
 4. **No changes to the debounce / worker exclusivity model.** The existing `exclusive=True` on `run_worker` serializes LSP completion workers; the stale check is defense-in-depth for the case where one worker finishes while the next is waiting to run.
-
-
 
 5. **No changes to `buffer_completions` in `editor_view/completion.py`.** The completion items there already carry precise `range_start_row/col/end_row/end_col` values. The issue is not in how ranges are computed but in when they are accepted.
 
-
-
 ## Verification Steps
-
-
 
 ### Unit / integration tests
 
@@ -376,8 +340,6 @@ if item.has_range():
 
    - Assert `replace_range` is NOT called (no text corruption)
 
-
-
 ### Manual (Textual pilot) verification
 
 1. Open a Python file, trigger a slow LSP completion (e.g., typing `"im"` in a large project with `pylsp`)
@@ -387,8 +349,6 @@ if item.has_range():
 3. Wait — verify popup does not appear, or if it briefly shows, it shows updated completions
 
 4. Test deletion: type `"import o"` → complete → delete back to `"import"` → verify popup updates
-
-
 
 ### Edge cases to confirm
 
@@ -400,15 +360,9 @@ if item.has_range():
 
 - User moves to a different row while awaiting → existing `buf.row != row` check already covers this
 
-
-
 ---
 
-
-
 ## Practical Suggestions for Optimizing Task Execution
-
-
 
 1. **Implement Change 3 (helper) first**, then use it in Changes 1 and 2 — this avoids copy-paste errors and keeps the two guard sites in sync.
 
@@ -416,44 +370,31 @@ if item.has_range():
 
 3. **Run `pytest tests/test_app_textual.py -k "wq or completion" -v`** after each change — these two areas were recently modified and the isolation fixture (`YateApp` per test) is the same one used for completion tests.
 
-
-
 ## Potential Risks and Mitigation Strategies
 
-
-
 | Risk | Likelihood | Impact | Mitigation |
+
 |---|---|---|---|
+
 | Overly aggressive stale check closes popup on valid cases (e.g., cursor jitter) | Low — prefix comparison is deterministic; typing *always* changes prefix | Medium (annoying UX) | The check only fires after an `await`; the debounce already gates requests. Compare full prefix, not just a single column delta. |
+
 | Helper introduces drift from `accept()`'s own prefix logic | Medium — three sites compute prefix (`_worker`, `accept`, new helper) | Low (minor inconsistency) | The new helper uses the same `isalnum() or "_"` rule as `_worker` and `accept`. Add a comment noting they must stay in sync. |
+
 | Regression: `buffer_completions` path includes path prefix chars (`/`, `\`, `~`) but the helper doesn't | Low — buffer-based path completions already carry explicit ranges | Low | Confirmed via code read: `buffer_completions` always emits items with `range_start_row/col/end_row/end_col`, so `accept()` uses the range, not re-computed prefix. The stale guard only needs to decide *whether to show the popup*, not how to replace. |
+
 | `accept()` guard (Change 4) breaks Tab-accept when user typed past the range | Low — the existing `if row == r1 and col >= c1: c1 = col` line already extends the end column | Low | Change 4 only adds a row check; column is handled by existing extension logic. |
-
-
 
 ## Feasible Extension Directions
 
-
-
 1. **Content-version based staleness.** `TextBuffer.content_version` is bumped on every text mutation. Capturing it at the start of `_worker` and re-checking after `await` would be a single integer comparison that covers *all* mutation cases (typing, deletion, paste, undo), not just row/col changes. This would be a cleaner, more general guard than prefix text comparison. Requires no API changes to `TextBuffer` — `content_version` is already public.
-
-
 
 2. **Cancel in-flight workers explicitly.** `CompletionController._timer` already cancels the debounce timer. The controller could also track the current `_worker` task and cancel it when `schedule()` is called. Combined with `exclusive=True`, this would make stale checks purely defensive rather than necessary.
 
-
-
 3. **Pop-up auto-close on any buffer mutation.** Instead of checking staleness after awaiting, the popup could listen to buffer `content_version` changes and close itself whenever the buffer is modified. This would eliminate the need for per-worker stale checks entirely, at the cost of a more reactive (but simpler) popup lifecycle.
-
-
 
 ---
 
-
-
 ## Follow-up fix (2026-09-23): the popup no longer swallows every key
-
-
 
 The staleness guard above only covers what happens *after* a query returns.
 
@@ -467,9 +408,7 @@ typing could not extend the prefix and the guarded re-query in
 
 popup intercepts all keys").
 
-
-
-* **Source fix** — `yate/editor.py::handle_key` now consumes only
+- **Source fix** — `yate/editor.py::handle_key` now consumes only
 
   `tab` / `enter` / `up` / `down` / `escape`; every other key falls through to
 
@@ -481,7 +420,7 @@ popup intercepts all keys").
 
   the popup is up.
 
-* **Guards** — `tests/test_app_textual.py::test_completion_popup_keeps_typing_and_filters`
+- **Guards** — `tests/test_app_textual.py::test_completion_popup_keeps_typing_and_filters`
 
   (typing `p` / `h` after `Ctrl+Space` extends the buffer and keeps filtering)
 
@@ -489,7 +428,7 @@ popup intercepts all keys").
 
   popup really opened (`popup_was_open`) instead of passing vacuously.
 
-* **Attribution** (re-verified 2026-09-23) — the `return True` came in with
+- **Attribution** (re-verified 2026-09-23) — the `return True` came in with
 
   `e70dd15` (2026-09-12), but back then `EditorView.on_key` did **not**
 

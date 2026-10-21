@@ -1,18 +1,12 @@
-# plan SP3 — PEP 604 legacy migration: `Optional[X]`/`Union[X, Y]` → `X | Y` (313 sites / 53 files)
+# plan SP3 — PEP 604 Legacy Migration: `Optional[X]`/`Union[X, Y]` → `X | Y` (313 sites / 53 files)
 
+> **Implementation status**: ✅ Implemented — full audit on 2026-10-05: documentation self-description matches code artifacts.
 
+> 308 `Optional[` sites + 5 `Union[` sites (F10/F11); split into 3 sub-batches by architecture layer, **with verification checkpoints between batches** (final single commit);
 
-> **Implementation status**: ✅ Implemented — 2026-10-05 full reconciliation: the document's self-description matches the actual code artifacts.
+> intra-batch failures rolled back at the file level (`git checkout -- <file>`) and re-run.
 
-> 308 `Optional[` sites + 5 `Union[` sites (F10/F11); split into 3 sub-batches by architecture layer, **with verification checkpoints between batches** (single final commit);
-
-> In-batch failures roll back at the file level (`git checkout -- <file>`) and re-run.
-
-
-
-## 1. Tool and unified command
-
-
+## 1. Tools and Unified Command
 
 ```powershell
 
@@ -20,25 +14,15 @@
 
 ```
 
-
-
-pyupgrade also clears out now-empty `typing` imports (when `Optional`/`Union` are no longer used).
+pyupgrade also clears now-empty `typing` imports (when `Optional`/`Union` are no longer used).
 
 **Bare runs forbidden** (running without `--keep-percent-format` rewrites log `%` format strings; see the master plan).
 
+## 2. Sub-batches and Exclusive File Lists
 
+Numbers = `Optional[` hit count; **★ = that file also contains a `Union[` site** (rewritten together by pyupgrade).
 
-## 2. Sub-batches and exclusive file list
-
-
-
-Number = `Optional[` hit count; **★ = the file also contains a `Union[` site** (rewritten by pyupgrade together with it).
-
-
-
-### 3a · yate leaf layer + L1 (23 files / 155 Optional + 4 Union)
-
-
+### 3a · yate Leaf Layer + L1 (23 files / 155 Optional + 4 Union)
 
 | File | Optional | Union |
 
@@ -64,7 +48,7 @@ Number = `Optional[` hit count; **★ = the file also contains a `Union[` site**
 
 | `yate/editor_term/emulator.py` | 7 | |
 
-| `yate/editor_term/pty_proc.py` | 16 | ★ L31 (`ExitState = int | Literal[...]`) |
+| `yate/editor_term/pty_proc.py` | 16 | ★ L31 (`ExitState = int \| Literal[...]`) |
 
 | `yate/logs.py` | 24 | |
 
@@ -82,23 +66,17 @@ Number = `Optional[` hit count; **★ = the file also contains a `Union[` site**
 
 | `yate/extensions/python_lsp.py` | 2 | |
 
-| `yate/session.py` | 9 | ★ L267 (`Node = Leaf | Split`) |
+| `yate/session.py` | 9 | ★ L267 (`Node = Leaf \| Split`) |
 
 | `yate/registries.py` | 2 | |
 
-| `yate/keymaps/base.py` | 1 | ★ L168 / L232 (`str | ActionFunc`) |
+| `yate/keymaps/base.py` | 1 | ★ L168 / L232 (`str \| ActionFunc`) |
 
 | `yate/keymaps/registry.py` | 1 | |
 
-
-
-Batch-level verification: pyright whole-repo 0 + `pytest tests/ -q` all green in one run.
-
-
+Batch-level verification: pyright whole-repo 0 + `pytest tests/ -q` green in one pass.
 
 ### 3b · yate L2–L4 (14 files / 93 sites)
-
-
 
 | File | Optional |
 
@@ -132,25 +110,17 @@ Batch-level verification: pyright whole-repo 0 + `pytest tests/ -q` all green in
 
 | `yate/cli.py` | 1 |
 
+> **(2026-09-28 audit)** The struck-through `yate/editor_view/keys.py` (3 sites at the time) **no longer exists**:
 
+> the key-name → raw-byte translation was merged into the L0 leaf package `yate/keyproto/legacy.py`
 
-> **(2026-09-28 reconciliation)** The struck-through `yate/editor_view/keys.py` (3 sites at the time) **no longer exists**:
+> (`event_to_raw` :52 / `textual_key_to_raw` :87). The remaining counts in the table are all values at migration time;
 
-> the key-name → raw-byte translation has been merged into the L0 leaf package `yate/keyproto/legacy.py`
-
-> (`event_to_raw` :52 / `textual_key_to_raw` :87). All other counts in the table are values at migration time;
-
-> the migration result still holds — the whole-repo `Optional[` / `Union[` count is **0 in practice**.
-
-
+> the migration result still holds — whole-repo `Optional[` / `Union[` measured at **0 sites**.
 
 Batch-level verification same as 3a.
 
-
-
 ### 3c · tests + tools (16 files / 60 Optional + 1 Union)
-
-
 
 | File | Optional | Union |
 
@@ -188,65 +158,51 @@ Batch-level verification same as 3a.
 
 | `tools/smoke_test/scenarios/_base.py` | 1 | |
 
-
-
 Batch-level verification same as 3a.
 
+## 3. Boundaries and Risks
 
+- Pure annotation rewrite, zero behavior change; `from __future__ import annotations` present repo-wide (rule §4.1),
 
-## 3. Boundaries and risks
-
-
-
-- Pure annotation rewrite, zero behavioral change; `from __future__ import annotations` is present repo-wide (rule §4.1),
-
-  annotations are all lazily evaluated; the three runtime type aliases (`Node = Leaf | Split`, `ExitState = int | Literal[...]`,
+  annotations are fully lazily evaluated; three runtime type aliases (`Node = Leaf | Split`, `ExitState = int | Literal[...]`,
 
   `str | ActionFunc`) are runtime-equivalent to `Union[...]` on 3.12 (covered by the pytest import path).
 
-- The whole repo has no quoted form `Optional["..."]` (F11); the rewrite surface is uniform with no special cases.
+- No quoted-form `Optional["..."]` (F11) anywhere in the repo; the rewrite surface is uniform with no special cases.
 
-- `git diff` review: only annotation lines and typing import lines may change; any change to a method body / string / log statement
+- `git diff` review: only annotation lines and typing import lines may change; any change to a method body/string/log statement
 
-  means rolling back that file individually and re-running.
+  means rolling back that file alone and re-running.
 
+## 4. Verification Commands
 
-
-## 4. Verification commands
-
-
-
-- **Batch-level** (at the end of each sub-batch):
+- **Batch-level** (end of each sub-batch):
 
   ```powershell
 
   .venv\Scripts\python.exe -m pyright yate tests tools   # 0
 
-  .venv\Scripts\python.exe -m pytest tests/ -q           # all green in one run
+  .venv\Scripts\python.exe -m pytest tests/ -q           # green in one pass
 
   ```
 
-- **Wave finalization** (standard gate):
+- **Wave completion** (standard gate):
 
-  ```powershell
+```powershell
 
-  .venv\Scripts\python.exe -m pytest tests/ -q                # all green twice in a row
+  .venv\Scripts\python.exe -m pytest tests/ -q                # green twice in a row
 
   .venv\Scripts\python.exe -m tools.smoke_test run --fail-only # exit 0
 
-  git grep -n -E "Optional\[|Union\[" -- yate tests tools      # down to zero
+  git grep -n -E "Optional\[|Union\[" -- yate tests tools      # zeroed out
 
   ```
 
-
-
 ## 5. Commit
-
-
 
 - Single commit: `refactor(types): adopt PEP 604 unions across the codebase`
 
-- Message body key points: 313 annotation sites across 53 files rewritten via
+- Message body highlights: 313 annotation sites across 53 files rewritten via
 
   `pyupgrade --py312-plus --keep-percent-format`; zero behavior change
 

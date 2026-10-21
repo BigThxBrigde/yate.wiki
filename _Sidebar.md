@@ -3,6 +3,7 @@
   - [yate 语言服务器（LSP）配置](lsp.zh) · [EN](lsp.en)
   - [yate 用户手册](manual.zh) · [EN](manual.en)
   - [yate 主题（Themes）](themes.zh) · [EN](themes.en)
+  - [yate which-key（按键提示面板）](which-key.zh) · [EN](which-key.en)
   - [yaterc 配置指南](yaterc.zh) · [EN](yaterc.en)
 - **架构与笔记**
   - [Textual 框架钩子：`YateApp` 中"零引用"成员的由来](textual-framework-hooks.zh)
@@ -26,10 +27,22 @@
   - [doc_plans_naming_convention_plan](doc-plans-naming-convention-plan.zh)
   - [doc-review-sweep 方案（全量文档 review 整理）](doc-review-sweep-plan.zh)
   - [editor_syntax 语言注册表上提 — 实施方案](editor-syntax-langdefs-plan.zh)
+  - [ext-enh-review-fixes-plan.md — 扩展系统增强分支评审修复方案](ext-enh-review-fixes-plan.zh)
+  - [ext-enh-review-round2-fixes-plan.md — 扩展系统增强分支第二轮评审修复方案](ext-enh-review-round2-fixes-plan.zh)
+  - [扩展系统增强 STEP 1 — 主计划（Gitee issue #IKK4K6）](extension-system-enhance-plan.zh)
   - [extensions-split-plan：拆分 services/extensions.py（A11 预防性拆分）](extensions-split-plan.zh)
   - [fancy_sym 方案：终端屏保模式（bisqwit mario.cc 风格精灵巡游）](fancy-sym-plan.zh)
   - [fancy-sym 评审问题修复计划（review-fixes）](fancy-sym-review-fixes-plan.zh)
+  - [find-replace-complete-review-fixes-plan](find-replace-complete-review-fixes-plan.zh)
+  - [find-replace-ui-polish（ctrl+h 弹窗美化 + 滚动条对齐 explorer）方案](find-replace-ui-polish-plan.zh)
   - [修复文件夹删除未通知 LSP](fix-folder-deletion-lsp-notify-plan.zh)
+  - [full-repo-audit-code-review-fixes-plan](full-repo-audit-code-review-fixes-plan.zh)
+  - [full-repo-audit-continue-fixes-plan](full-repo-audit-continue-fixes-plan.zh)
+  - [full-repo-audit 四技能审核修复方案](full-repo-audit-four-review-fixes-plan.zh)
+  - [full-repo-audit 优化报告修复方案（2026-10-17 速览 #44）](full-repo-audit-optimization-fixes-plan.zh)
+  - [full-repo-audit-plan](full-repo-audit-plan.zh)
+  - [full-repo-audit-r3-fixes-plan](full-repo-audit-r3-fixes-plan.zh)
+  - [full-repo-audit-review-fixes-plan](full-repo-audit-review-fixes-plan.zh)
   - [full-review-fixes-plan（2026-10-12 全仓评审 issue 修复）](full-review-fixes-plan.zh)
   - [全语法高亮输入抖动一次性修复 实施计划](highlight-comment-flicker-plan.zh)
   - [input-assist 方案（issue IKJMQ2：输入辅助——成对符号自动补全 / 智能跳过 / 成对删除 / 选区包裹 / Python 自动缩进）](input-assist-plan.zh)
@@ -38,6 +51,8 @@
   - [日志系统实现方案：Python logging 落盘（YATE_TRACE）](logs-impl-plan.zh)
   - [editor_lsp：LSP 支持（autocomplete + diagnostics）实施计划](lsp-support-plan.zh)
   - [lua-extensions-plan：扩展系统支持 Lua 脚本（issue IKKS1D）](lua-extensions-plan.zh)
+  - [lua-tetris-game 方案：Lua 俄罗斯方块扩展 + `:game tetris`](lua-tetris-game-plan.zh)
+  - [markdown-doc-perf 方案：manual / changelog 覆盖层挂载成本优化](markdown-doc-perf-plan.zh)
   - [multi-cursor 评审修复方案（PR !70 AI 队友评审）](multi-cursor-review-fixes-plan.zh)
   - [Overlay Theme Consistency — Implementation Plan](overlay-theme-consistency-plan.zh)
   - [yate 计划文档索引（.trae/documents）](overview.zh)
@@ -64,37 +79,50 @@
   - [Release 自动化工具实施计划](release-tool-plan.zh)
   - [移除 TYPE_CHECKING 循环依赖重构（合并文档）](remove-type-checking-refactor.zh)
   - [仓库架构评审修复方案（repo-audit-fixes-plan）](repo-audit-fixes-plan.zh)
+  - [repo-audit-r2 review fixes plan（pr-review 发现登记与修复）](repo-audit-r2-review-fixes-plan.zh)
+  - [repo-structure-audit-plan](repo-structure-audit-plan.zh)
+  - [repo-structure-layering-audit-review-fixes-plan](repo-structure-layering-audit-review-fixes-plan.zh)
   - [review-vscode-keymap-plan](review-vscode-keymap-plan.zh)
   - [reviews-open-issues-fixes-plan（reviews 未闭环问题核实与修复）](reviews-open-issues-fixes-plan.zh)
   - [reviews-plans-full-sweep-plan（reviews + plans 全量清查与未闭环项修复）](reviews-plans-full-sweep-plan.zh)
+  - [screen-none-narrow-plan](screen-none-narrow-plan.zh)
   - [屏保精灵注册开放给扩展（`api.sprites`）方案](screensaver-extension-api-plan.zh)
   - [screensaver 分支评审 P1–P7 修复方案](screensaver-p1-p7-fix-plan.zh)
+  - [scrollbar-style-unify-plan](scrollbar-style-unify-plan.zh)
   - [editor_view：滚动条主题化 + Tab 点击切换 实施计划](scrollbar-tab-click-plan.zh)
   - [`--setup-defaults` / `--cleanup-defaults` 用户配置初始化与清理计划](setup-defaults-plan.zh)
+  - [smoke-perf 方案：修复冒烟失败 + pytest / 冒烟提速](smoke-perf-plan.zh)
   - [冒烟扩充评审整改方案（smoke-review-fixes）](smoke-review-fixes-plan.zh)
   - [冒烟测试扩充计划（smoke-test-expansion）](smoke-test-expansion-plan.zh)
   - [冒烟测试改进计划](smoke-test-improvement-plan.zh)
   - [拆分并移除 `AppProtocol` 重构方案](split-app-protocol-plan.zh)
   - [编辑器窗格分割（vim :split / :vsplit）实现方案](split-panes-plan.zh)
+  - [statusbar-facade-clean 方案：移除 L2→L3 存量白名单例外](statusbar-facade-clean-plan.zh)
   - [syntax-langs-plan（issue IKJLTB：扩展内置语法高亮）](syntax-langs-plan.zh)
   - [syntax-langs-review-fixes-plan（修复 `2026-10-04-syntax-langs.md` 所列 issues）](syntax-langs-review-fixes-plan.zh)
   - [system-clipboard-plan（系统剪贴板集成，Gitee issue IKJHBO）](system-clipboard-plan.zh)
+  - [tab-click-regression-review-fixes-plan](tab-click-regression-review-fixes-plan.zh)
   - [Plan: 从 app.py 拆分 CSS 到 tcss 文件并集成打包](tcss-split-plan.zh)
   - [test-perf 实施计划（issue IKJVL6：单元测试性能与执行速度）](test-perf-plan.zh)
   - [theme-ownership 重构方案（已拆分，本文件为指针）](theme-ownership-plan.zh)
   - [主题扩展计划：One / Gruvbox 内置 + Dracula / Ayu 主题模板](themes-expansion-plan.zh)
+  - [trae-review-fixes 主计划（2026-10-20 全仓审核 39 条修复）](trae-review-fixes-plan.zh)
   - [translate-cmd 工具计划：用 codebuddy-code 实现 `--translate-cmd`](translate-cmd-tool-plan.zh)
   - [输入闪烁修复：语法高亮防抖与陈旧缓存复用 实施计划](typing-flicker-debounce-plan.zh)
   - [UI 美观优化设计方案（issue IKINF3）](ui-refine-plan.zh)
   - [崩溃与追踪日志统一方案 —— 已实现设计](unify-crash-tracing-plan.zh)
   - [vim motion 边界偏差修复方案（w/b/$/G，review-vim-keymap 续作）](vim-keymap-review-motion-fixes-plan.zh)
   - [vim keymap 通篇评审报告与修复方案（review-vim-keymap）](vim-keymap-review-plan.zh)
+  - [which-key hardcoded chord hints plan](which-key-hardcoded-hints-plan.zh)
+  - [which-key 实施方案（issue IKLY1Y：Keymap 的 visual 反馈）](which-key-plan.zh)
+  - [which-key review fixes plan](which-key-review-fixes-plan.zh)
   - [wiki-translate-progress-plan](wiki-translate-progress-plan.zh)
   - [yate 键盘输入重构 · 主计划（Windows Terminal 快捷键失效的根治）](win-keybinding-plan.zh)
   - [方案 B 详细实施计划：Windows 键盘输入通道重构 + 键盘协议层](win-keybinding-protocol-plan.zh)
   - [:wq 数据丢失残留修复计划](wq-safety-plan.zh)
   - [Windows Terminal 键位失效修复计划（IKH1RA）](wt-keybinding-fix-plan.zh)
   - [yate：yaterc 配置系统 + 严格 pyright 类型检查 + VSCode 风格改版 + keymap 更名 vsc](yaterc-pyright-plan.zh)
+  - [yxp-package-plan — 扩展包 .yxp（issue IKL74M）](yxp-package-plan.zh)
 - **计划集**
   - **abs-import-api-style-plans** — [总纲](abs-import-api-style-plans/overview.zh)（4 篇）
   - **app-layering-refactoring-plans** — [总纲](app-layering-refactoring-plans/overview.zh)（8 篇）
@@ -108,16 +136,25 @@
   - **diff-tool-plans** — [总纲](diff-tool-plans/overview.zh)（4 篇）
   - **editor-refactoring-plans** — [总纲](editor-refactoring-plans/overview.zh)（6 篇）
   - **editor-split-plans** — [总纲](editor-split-plans/overview.zh)（7 篇）
+  - **ext-api-parity-plans** — [总纲](ext-api-parity-plans/overview.zh)（5 篇）
+  - **extension-system-enhance-plans** — [总纲](extension-system-enhance-plans/overview.zh)（6 篇）
   - **fancy-sym-plans** — [总纲](fancy-sym-plans/overview.zh)（7 篇）
+  - **find-replace-complete-plans** — [总纲](find-replace-complete-plans/overview.zh)（7 篇）
   - **keybinding-fix-wt-plans** — [总纲](keybinding-fix-wt-plans/overview.zh)（9 篇）
+  - **mdlint-plans** — [总纲](mdlint-plans/overview.zh)（4 篇）
   - **multi-cursor-plans** — [总纲](multi-cursor-plans/overview.zh)（6 篇）
   - **python-312-upgrade-plans** — [总纲](python-312-upgrade-plans/overview.zh)（6 篇）
   - **remove-inline-default-css-plans** — [总纲](remove-inline-default-css-plans/overview.zh)（4 篇）
   - **repo-audit-fixes-plans** — [总纲](repo-audit-fixes-plans/overview.zh)（13 篇）
+  - **repo-audit-r2-plans** — [总纲](repo-audit-r2-plans/overview.zh)（6 篇）
+  - **repo-structure-layering-audit-review-fixes-plans** — [总纲](repo-structure-layering-audit-review-fixes-plans/overview.zh)（7 篇）
   - **split-module-tests-plans** — [总纲](split-module-tests-plans/overview.zh)（5 篇）
   - **support-mouse-plans** — [总纲](support-mouse-plans/overview.zh)（6 篇）
   - **theme-layer-refactor-plans** — [总纲](theme-layer-refactor-plans/overview.zh)（5 篇）
   - **theme-ownership-refactoring-plans** — [总纲](theme-ownership-refactoring-plans/overview.zh)（7 篇）
+  - **trae-review-fixes-plans** — [总纲](trae-review-fixes-plans/overview.zh)（6 篇）
+  - **which-key-plans** — [总纲](which-key-plans/overview.zh)（7 篇）
+  - **which-key-ui-redesign-plans** — [总纲](which-key-ui-redesign-plans/overview.zh)（4 篇）
 - **评审记录**
   - [yate Code Review — 全量代码审查 — 2026-09-16](2026-09-16-full-review.zh)
   - [yate Code Review — 补全弹窗按键放行修复的附带发现 — 2026-09-23](2026-09-23-completion-popup-race.zh)
@@ -179,5 +216,20 @@
   - [2026-10-10 scrollbar-theme 合并分支评审](2026-10-10-scrollbar-theme.zh)
   - [yate 全仓库代码评审报告（2026-10-12）](2026-10-12-full-review.zh)
   - [enh/perf-profiling 分支 pre-review（2026-10-12）](2026-10-12-perf-profiling.zh)
+  - [扩展系统增强分支双轮评审报告（2026-10-13）](2026-10-13-extension-system-enhance.zh)
+  - [扩展系统增强分支 Qwen Code 评审报告（2026-10-14）](2026-10-14-extension-system-enhance.zh)
+  - [2026-10-16 find-replace（PR 预审与修复闭环）](2026-10-16-find-replace.zh)
+  - [2026-10-16 全仓库多维度审核（Gitee IKMD0E）](2026-10-16-full-repo-audit.zh)
+  - [2026-10-16 全仓结构审计（Gitee IKMCZW）](2026-10-16-repo-structure-audit.zh)
+  - [2026-10-17 分支 `enh/full-repo-audit` 四技能联合审核（第三轮）](2026-10-17-four-skill-review.zh)
+  - [2026-10-17 分支 `enh/full-repo-audit` 合入前 code review](2026-10-17-full-repo-audit-code-review.zh)
+  - [📋 Yate 代码找茬优化报告](2026-10-17-full-repo-audit.zh)
+  - [2026-10-17 仓库结构 / 分层 / 模块组织审计](2026-10-17-repo-structure-layering-audit.zh)
+  - [2026-10-17 tab 点击切换文档回归（用户报告）](2026-10-17-tab-click-regression.zh)
+  - [2026-10-18 全仓库多维度审核（第三轮，新 worktree 重跑）](2026-10-18-full-repo-audit-r3.zh)
+  - [2026-10-18 全仓库多维度审核（续作增量轮）](2026-10-18-full-repo-audit.zh)
+  - [2026-10-18 pr-review · `ref/repo-audit-r2` 分支审查（PR 级 AI 预审）](2026-10-18-pr-review-ref-repo-audit-r2.zh)
+  - [2026-10-18 repo-audit-r2 · plan_d 执行记录（架构守卫缺口收口）](2026-10-18-repo-audit-r2.zh)
+  - [2026-10-20 全仓库 TRAE-code-review 审核（master `d8c1dee`，新 worktree 重跑）](2026-10-20-full-repo-trae-code-review.zh)
   - [yate Code Review（评审总纲索引）](README.zh)
   - [yate Code Review — 历史问题（早期登记，无日期）](legacy-issues.zh)
