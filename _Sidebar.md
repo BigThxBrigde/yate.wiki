@@ -1,5 +1,6 @@
 - **指南**
   - [yate 扩展（Extensions）](extensions.zh) · [EN](extensions.en)
+  - [随身游戏包 / The game pack](games.zh) · [EN](games.en)
   - [yate 语言服务器（LSP）配置](lsp.zh) · [EN](lsp.en)
   - [yate 用户手册](manual.zh) · [EN](manual.en)
   - [yate 主题（Themes）](themes.zh) · [EN](themes.en)
@@ -14,6 +15,7 @@
   - [big-module-split 计划（issue IKK5F7）](big-module-split-plan.zh)
   - [Callable 别名化方案（issue IKJUWP）](callable-aliases-plan.zh)
   - [双语 Changelog 自动维护与运行时展示实施计划](changelog-plan.zh)
+  - [chunked-loading-plan（大文件分段加载 主计划）](chunked-loading-plan.zh)
   - [system-clipboard PR #45 第二轮评审修复方案](clipboard-review-round2-fixes-plan.zh)
   - [代码覆盖率 + 测试补充计划](code-coverage-and-test-expansion-plan.zh)
   - [代码审查修复计划（原子保存 / undo 上限 / 脏标记 / 期望列 / 工作区信任）](code-review-fixes-plan.zh)
@@ -44,13 +46,20 @@
   - [full-repo-audit-r3-fixes-plan](full-repo-audit-r3-fixes-plan.zh)
   - [full-repo-audit-review-fixes-plan](full-repo-audit-review-fixes-plan.zh)
   - [full-review-fixes-plan（2026-10-12 全仓评审 issue 修复）](full-review-fixes-plan.zh)
+  - [games-pack：Lua 扩展随身游戏包（贪食蛇 / 吃豆人 / 推箱子 / NetHack / 俄罗斯方块）](games-pack-plan.zh)
+  - [games-pack 第三轮修复方案（滚动条 / 穿越 / 蛇渲染 / 细线围栏 / 通道对比 / 图例 / 保存失败）](games-pack-round3-fix-plan.zh)
+  - [games-pack 视觉修复与扩展重构方案（第二轮）](games-pack-visual-fix-plan.zh)
+  - [global-review-fixes PR 预审修复方案（R-1 … R-16）](global-review-fixes-pr-review-plan.zh)
+  - [hex-review-fixes-plan](hex-review-fixes-plan.zh)
   - [全语法高亮输入抖动一次性修复 实施计划](highlight-comment-flicker-plan.zh)
   - [input-assist 方案（issue IKJMQ2：输入辅助——成对符号自动补全 / 智能跳过 / 成对删除 / 选区包裹 / Python 自动缩进）](input-assist-plan.zh)
   - [input-assist 评审修复方案（python-code-review skill，2026-10-04）](input-assist-review-fixes-plan.zh)
   - [计划：分层日志增强（issue IKIN1Z）](logging-for-layers-plan.zh)
   - [日志系统实现方案：Python logging 落盘（YATE_TRACE）](logs-impl-plan.zh)
+  - [lsp-incremental-sync-plan（Gitee IKQQNM）](lsp-incremental-sync-plan.zh)
   - [editor_lsp：LSP 支持（autocomplete + diagnostics）实施计划](lsp-support-plan.zh)
   - [lua-extensions-plan：扩展系统支持 Lua 脚本（issue IKKS1D）](lua-extensions-plan.zh)
+  - [lua-lint-fix-plan（修复 IDE Lua 诊断的全部告警）](lua-lint-fix-plan.zh)
   - [lua-tetris-game 方案：Lua 俄罗斯方块扩展 + `:game tetris`](lua-tetris-game-plan.zh)
   - [markdown-doc-perf 方案：manual / changelog 覆盖层挂载成本优化](markdown-doc-perf-plan.zh)
   - [multi-cursor 评审修复方案（PR !70 AI 队友评审）](multi-cursor-review-fixes-plan.zh)
@@ -75,6 +84,7 @@
   - [测试迁移 pytest 与 ~/.yate 隔离实施计划](pytest-isolation-plan.zh)
   - [python-code-review 修复方案（83 项评审登记处置）](python-code-review-fixes-plan.zh)
   - [计划：只读选项与命令（issue IKHAD5）](readonly-option-plan.zh)
+  - [refresh-views-dirty-plan — `_refresh_views` 按需脏标记（Gitee issue IKQQNQ）](refresh-views-dirty-plan.zh)
   - [Release 工具加固方案：前置守卫 + 自动回滚](release-tool-hardening-plan.zh)
   - [Release 自动化工具实施计划](release-tool-plan.zh)
   - [移除 TYPE_CHECKING 循环依赖重构（合并文档）](remove-type-checking-refactor.zh)
@@ -108,6 +118,7 @@
   - [主题扩展计划：One / Gruvbox 内置 + Dracula / Ayu 主题模板](themes-expansion-plan.zh)
   - [trae-review-fixes 主计划（2026-10-20 全仓审核 39 条修复）](trae-review-fixes-plan.zh)
   - [translate-cmd 工具计划：用 codebuddy-code 实现 `--translate-cmd`](translate-cmd-tool-plan.zh)
+  - [ts-incremental-parse-plan（Gitee IKQQNO）](ts-incremental-parse-plan.zh)
   - [输入闪烁修复：语法高亮防抖与陈旧缓存复用 实施计划](typing-flicker-debounce-plan.zh)
   - [UI 美观优化设计方案（issue IKINF3）](ui-refine-plan.zh)
   - [崩溃与追踪日志统一方案 —— 已实现设计](unify-crash-tracing-plan.zh)
@@ -119,6 +130,7 @@
   - [wiki-translate-progress-plan](wiki-translate-progress-plan.zh)
   - [yate 键盘输入重构 · 主计划（Windows Terminal 快捷键失效的根治）](win-keybinding-plan.zh)
   - [方案 B 详细实施计划：Windows 键盘输入通道重构 + 键盘协议层](win-keybinding-protocol-plan.zh)
+  - [win-kitty-chord-fix：Windows 和弦驱动双协议冲突修复方案（issue IKPTMH）](win-kitty-chord-fix-plan.zh)
   - [:wq 数据丢失残留修复计划](wq-safety-plan.zh)
   - [Windows Terminal 键位失效修复计划（IKH1RA）](wt-keybinding-fix-plan.zh)
   - [yate：yaterc 配置系统 + 严格 pyright 类型检查 + VSCode 风格改版 + keymap 更名 vsc](yaterc-pyright-plan.zh)
@@ -127,6 +139,7 @@
   - **abs-import-api-style-plans** — [总纲](abs-import-api-style-plans/overview.zh)（4 篇）
   - **app-layering-refactoring-plans** — [总纲](app-layering-refactoring-plans/overview.zh)（8 篇）
   - **big-module-split-plans** — [总纲](big-module-split-plans/overview.zh)（7 篇）
+  - **chunked-loading-plans** — [总纲](chunked-loading-plans/overview.zh)（5 篇）
   - **closure-sweep-plans** — [总纲](closure-sweep-plans/overview.zh)（4 篇）
   - **code-review-fix-p1-plans** — [总纲](code-review-fix-p1-plans/overview.zh)（8 篇）
   - **code-review-fix-p2-plans** — [总纲](code-review-fix-p2-plans/overview.zh)（8 篇）
@@ -140,11 +153,17 @@
   - **extension-system-enhance-plans** — [总纲](extension-system-enhance-plans/overview.zh)（6 篇）
   - **fancy-sym-plans** — [总纲](fancy-sym-plans/overview.zh)（7 篇）
   - **find-replace-complete-plans** — [总纲](find-replace-complete-plans/overview.zh)（7 篇）
+  - **games-pack-plans** — [总纲](games-pack-plans/overview.zh)（10 篇）
+  - **global-review-fixes-plans** — [总纲](global-review-fixes-plans/overview.zh)（7 篇）
+  - **hex-enh-plans** — [总纲](hex-enh-plans/overview.zh)（4 篇）
+  - **hex-view-plans** — [总纲](hex-view-plans/overview.zh)（6 篇）
   - **keybinding-fix-wt-plans** — [总纲](keybinding-fix-wt-plans/overview.zh)（9 篇）
   - **mdlint-plans** — [总纲](mdlint-plans/overview.zh)（4 篇）
   - **multi-cursor-plans** — [总纲](multi-cursor-plans/overview.zh)（6 篇）
+  - **perf-audit-fixes-plans** — [总纲](perf-audit-fixes-plans/overview.zh)（11 篇）
   - **python-312-upgrade-plans** — [总纲](python-312-upgrade-plans/overview.zh)（6 篇）
   - **remove-inline-default-css-plans** — [总纲](remove-inline-default-css-plans/overview.zh)（4 篇）
+  - **remove-sokoban-restore-border-plans** — [总纲](remove-sokoban-restore-border-plans/overview.zh)（4 篇）
   - **repo-audit-fixes-plans** — [总纲](repo-audit-fixes-plans/overview.zh)（13 篇）
   - **repo-audit-r2-plans** — [总纲](repo-audit-r2-plans/overview.zh)（6 篇）
   - **repo-structure-layering-audit-review-fixes-plans** — [总纲](repo-structure-layering-audit-review-fixes-plans/overview.zh)（7 篇）
@@ -231,5 +250,7 @@
   - [2026-10-18 pr-review · `ref/repo-audit-r2` 分支审查（PR 级 AI 预审）](2026-10-18-pr-review-ref-repo-audit-r2.zh)
   - [2026-10-18 repo-audit-r2 · plan_d 执行记录（架构守卫缺口收口）](2026-10-18-repo-audit-r2.zh)
   - [2026-10-20 全仓库 TRAE-code-review 审核（master `d8c1dee`，新 worktree 重跑）](2026-10-20-full-repo-trae-code-review.zh)
+  - [2026-10-22 全仓库全局代码评审（master `f7adf9d`，v0.2.12）](2026-10-22-global-review.zh)
+  - [2026-10-26 性能审计（全仓库）](2026-10-26-perf-audit.zh)
   - [yate Code Review（评审总纲索引）](README.zh)
   - [yate Code Review — 历史问题（早期登记，无日期）](legacy-issues.zh)

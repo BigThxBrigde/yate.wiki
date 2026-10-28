@@ -70,9 +70,15 @@ absolute path** (a script hit by several sources still runs exactly once):
 
 2. **Bundled extensions** in `yate/extensions/` (currently `python_lsp`,
 
-   the Python language server, and `tetris`, the game behind
+   the Python language server, plus the game pack: `games`, the `:game`
 
-   `:game tetris`); they auto-load regardless of the working
+   dispatcher, and `snake` / `pacman` / `nethack` / `tetris`;
+
+   the shared `lib/game_engine.lua` module they all `require` lives in
+
+   `yate/extensions/lib/`, which the loader never treats as an extension);
+
+   they auto-load regardless of the working
 
    directory; disable individual defaults via yaterc's
 
@@ -407,6 +413,18 @@ the flag too: it raises `BufferReadOnlyError` on a read-only buffer, so
 deliberate persistence must lift the flag first (`buf.read_only = False`),
 
 which is also what the interactive `:saveas` command does.
+
+Repaint timing: yate repaints the UI (all panes) after every key-bound
+
+action or `:` command dispatch completes. When a buffer is mutated outside
+
+those dispatch paths (a timer or a background thread, say), the change
+
+becomes visible at the next repaint trigger (a keypress, a pane switch,
+
+...); `mark_content_changed()` keeps highlighting and caches in sync but
+
+does not trigger a repaint by itself.
 
 **Common `api.doc` (Document) members**:
 
@@ -1296,6 +1314,64 @@ unknown-global diagnostics for it disappear; the `api` entry covers the
 
 `setup(api)` parameter, which only exists at runtime.
 
+### 4.15 Persistent data (`api.data`)
+
+`api.data` reads and writes small UTF-8 text documents under
+
+`~/.yate/data`. It is the only file channel an extension gets: names are
+
+relative to that directory (an absolute path, a drive letter or a `..`
+
+component raises `ValueError`, which the bridge reports as `None` / `False`
+
+instead of crashing the editor), and every write is atomic -- a temporary
+
+sibling file is renamed onto the target, so a crash mid-write leaves the
+
+previous version intact.
+
+| Method | Returns |
+
+|---|---|
+
+| `api.data.read(name)` | the document text, or `None` when it does not exist |
+
+| `api.data.write(name, text)` | `True` on success, `False` on a bad name or I/O error |
+
+| `api.data.remove(name)` | `True` when a file was actually removed |
+
+| `api.data.list(prefix)` | the file names inside a sub-directory, sorted (`[]` when missing) |
+
+```python
+
+import json
+
+
+
+def setup(api):
+
+    raw = api.data.read("games/snake.json")
+
+    best = json.loads(raw)["high_scores"][0]["score"] if raw else 0
+
+    api.data.write(
+
+        "games/snake.json",
+
+        json.dumps({"version": 1, "high_scores": [{"score": best + 1}]}),
+
+    )
+
+```
+
+The bundled games keep one JSON document per game under `games/`; their
+
+schemas are documented in [games.en.md](games.en.md). The Lua wrapper is
+
+`yate.data.read` / `.write` / `.remove` / `.list` (see the table in
+
+section 6).
+
 ---
 
 ## 5. Full example: word count + uppercase selection
@@ -1534,6 +1610,8 @@ runtime: `require("yate")` and the global `yate` are the same module table
 
 | `yate.docs.all()` / `yate.docs.is_open(path)` | read-only view of the open documents (section 4.13) |
 
+| `yate.data.read(name)` / `.write(name, text)` / `.remove(name)` / `.list(prefix)` | documents under `~/.yate/data` (section 4.15) |
+
 | `yate.actions.run(name)` / `.names()` / `.has(name)` | run / list / probe registered actions (section 4.12) |
 
 | `yate.keymaps` | the loaded keymap set (pass-through of `api.keymaps`) |
@@ -1563,6 +1641,64 @@ names shown above; the payload arrives as the same frozen dataclass (read
 its fields with a dot). The raw Python bridges stay reachable for anything
 
 beyond this table via `yate.api`.
+
+### Shared Lua modules (`extensions/lib/`)
+
+Code that several Lua scripts need at once has one home: a `.lua` file in
+
+`yate/extensions/lib/`, reached with `require("<file stem>")`. The loader
+
+compiles every `lib/*.lua` into the runtime's `package.preload` table before
+
+the script runs, so:
+
+- nothing in `lib/` is ever auto-loaded as an extension (the loader only scans
+
+  the top level of a directory);
+
+- a shared module must **not** define `setup` / `teardown` -- it is a library,
+
+  not a script;
+
+- each runtime compiles its own copy, so two scripts requiring the same module
+
+  still cannot observe each other's state;
+
+- adding a module needs no Python change: the next start picks it up.
+
+```lua
+
+local engine = require("game_engine")   -- yate/extensions/lib/game_engine.lua
+
+
+
+local game = {}
+
+function game.setup(_api)
+
+  engine.register("mygame", start)       -- exposed by that shared module
+
+end
+
+return game
+
+```
+
+The bundled game pack is built exactly this way and also shows the intended
+
+sizing: the engine is split over `lib/game_engine.lua` (document store, high
+
+score board, dispatch, canvas session), `lib/engine_json.lua` (the codec) and
+
+`lib/engine_layout.lua` (glyph vocabulary and box layout) — `game_engine`
+
+re-exports the other two, so a game still requires one name — while
+
+`games.lua` plus one file per game only carry their own rules. See
+
+[games.en.md](games.en.md) for the engine API table and a complete minimal
+
+game.
 
 ### Editor completion for Lua (`---@` annotations)
 
